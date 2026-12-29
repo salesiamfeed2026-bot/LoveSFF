@@ -72,6 +72,10 @@
         "soundEnabled": {
           "type": "boolean"
         },
+        "bgmTrack": {
+          "type": "string",
+          "enum": ["musicbox", "piano", "dreamy", "off"]
+        },
         "decorIntensity": {
           "type": "string",
           "enum": ["cozy", "overflowing"]

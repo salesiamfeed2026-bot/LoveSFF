@@ -90,6 +90,7 @@ export interface TimelineBlock {
 }
 
 export type DecorIntensity = 'cozy' | 'overflowing';
+export type BgmTrackId = 'musicbox' | 'piano' | 'dreamy' | 'off';
 
 export interface LoveCardProject {
   id: string;
@@ -106,6 +107,7 @@ export interface LoveCardProject {
   frameStyle: FrameStyle;
   cordCharm: CordCharmStyle;
   soundEnabled: boolean;
+  bgmTrack?: BgmTrackId;
   decorIntensity?: DecorIntensity;
   showHeartWaves?: boolean;
   cuteCursor?: boolean;

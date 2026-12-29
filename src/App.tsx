@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
-import { Heart, PencilLine, Play, Volume2, VolumeX } from 'lucide-react';
+import { Heart, Music, PencilLine, Play, Volume2, VolumeX } from 'lucide-react';
 import { CuteCursorLayer } from './components/CuteCursorLayer';
 import { EnvelopeStage } from './components/EnvelopeStage';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -21,6 +21,7 @@ import {
   saveCardToFirestore,
 } from './services/cardsService';
 import { LoveCardProject, Stage, ThemeId } from './types/lovesff';
+import { setBgmTrack, stopBackgroundMusic } from './utils/bgm';
 import { PRESET_CARDS } from './utils/lovesffStorage';
 
 const JOURNEY_STAGES: { id: Stage; label: string }[] = [
@@ -53,6 +54,7 @@ function LovesffApp() {
 
   const [studioPreviewThemeId, setStudioPreviewThemeId] = useState<ThemeId | null>(null);
   const [mutedOverride, setMutedOverride] = useState(false);
+  const [bgmUnlocked, setBgmUnlocked] = useState(false);
 
   // Discreet triple-tap tracker on LOvESFF logo (for owner only)
   const logoTapRef = useRef<{ count: number; timer: number | null }>({
@@ -174,6 +176,22 @@ function LovesffApp() {
     }),
     [activeCard, mutedOverride],
   );
+
+  const activeBgmTrack = activeCard.bgmTrack ?? 'musicbox';
+  const isBgmActive =
+    bgmUnlocked && !mutedOverride && stage !== 'studio' && activeBgmTrack !== 'off';
+
+  // Keep background music in sync with active card track, stage, and mute toggle
+  useEffect(() => {
+    setBgmTrack(activeBgmTrack, isBgmActive);
+  }, [activeBgmTrack, isBgmActive]);
+
+  // Stop background music cleanly on unmount
+  useEffect(() => {
+    return () => {
+      stopBackgroundMusic();
+    };
+  }, []);
 
   const goToStage = (next: Stage) => {
     setStage(next);
@@ -360,15 +378,41 @@ function LovesffApp() {
         </button>
 
         <div className="pointer-events-auto flex items-center gap-2">
-          {/* Quick Sound Toggle */}
+          {/* Quick Background Music & Sound Toggle */}
           <button
             type="button"
-            onClick={() => setMutedOverride((m) => !m)}
-            aria-label={mutedOverride ? 'เปิดเสียงกระดิ่ง' : 'ปิดเสียงกระดิ่ง'}
+            onClick={() => {
+              if (!bgmUnlocked && activeBgmTrack !== 'off') {
+                setMutedOverride(false);
+                setBgmUnlocked(true);
+              } else {
+                setMutedOverride((m) => !m);
+              }
+            }}
+            title={
+              mutedOverride
+                ? 'เปิดเพลง & เสียงกระดิ่ง'
+                : isBgmActive
+                  ? 'ปิดเพลง & เสียงกระดิ่ง'
+                  : 'เปิดเพลงบรรยายพื้นหลัง'
+            }
+            aria-label={
+              mutedOverride
+                ? 'เปิดเพลงและเสียงกระดิ่ง'
+                : isBgmActive
+                  ? 'ปิดเพลงและเสียงกระดิ่ง'
+                  : 'เปิดเพลงบรรยายพื้นหลัง'
+            }
             className="hover-jelly w-9 h-9 rounded-full bg-white/95 backdrop-blur-md shadow-sm inline-flex items-center justify-center cursor-pointer hover:bg-white transition-colors"
             style={{ border: `1.5px solid ${currentTheme.border}`, color: currentTheme.primary }}
           >
-            {mutedOverride ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {mutedOverride ? (
+              <VolumeX className="w-4 h-4" />
+            ) : isBgmActive ? (
+              <Music className="w-4 h-4 animate-seal-pulse" />
+            ) : (
+              <Volume2 className="w-4 h-4" />
+            )}
           </button>
 
           {/* Owner-only Studio Toggle (hidden completely from customers!) */}
@@ -407,7 +451,10 @@ function LovesffApp() {
         <EnvelopeStage
           card={effectiveCard}
           theme={currentTheme}
-          onOpened={() => goToStage('lock')}
+          onOpened={() => {
+            if (!mutedOverride) setBgmUnlocked(true);
+            goToStage('lock');
+          }}
         />
       )}
 

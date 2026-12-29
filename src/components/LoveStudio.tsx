@@ -8,6 +8,7 @@ import {
   Eye,
   Heart,
   Link2,
+  Music,
   Palette,
   Pencil,
   Plus,
@@ -16,6 +17,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import {
   BG_EFFECT_STYLES,
@@ -28,6 +30,7 @@ import {
 } from '../data/loveThemes';
 import {
   BgEffectStyle,
+  BgmTrackId,
   CordCharmStyle,
   DAYS_LIST,
   DecorIntensity,
@@ -42,9 +45,11 @@ import {
   getThaiFullDate,
   getThaiShortDate,
 } from '../types/lovesff';
+import { setBgmTrack } from '../utils/bgm';
 import {
   buildCardSlug,
   buildShareCardUrl,
+  normalizeCustomSlug,
 } from '../utils/lovesffStorage';
 import { TimelineBlockModal } from './TimelineBlockModal';
 
@@ -87,6 +92,13 @@ export function LoveStudio({
   const [frameStyle, setFrameStyle] = useState<FrameStyle>(activeCard.frameStyle);
   const [cordCharm, setCordCharm] = useState<CordCharmStyle>(activeCard.cordCharm);
   const [soundEnabled, setSoundEnabled] = useState(activeCard.soundEnabled);
+  const [bgmTrack, setBgmTrackState] = useState<BgmTrackId>(
+    activeCard.bgmTrack ?? 'musicbox',
+  );
+  const [customSlugInput, setCustomSlugInput] = useState<string>(() =>
+    activeCard.isPreset ? '' : activeCard.slug,
+  );
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [decorIntensity, setDecorIntensity] = useState<DecorIntensity>(
     activeCard.decorIntensity ?? 'overflowing',
   );
@@ -137,9 +149,15 @@ export function LoveStudio({
   const buildDraft = (existingId?: string, existingSlug?: string): LoveCardProject => {
     const p1 = partnerOne.trim() || 'น้องมายด์';
     const p2 = partnerTwo.trim() || 'พี่ต้น';
+    const cleanedCustom = normalizeCustomSlug(customSlugInput);
+    const chosenSlug =
+      existingSlug ??
+      (cleanedCustom.length >= 3
+        ? cleanedCustom
+        : buildCardSlug(p1, p2, day, month, year));
     return {
-      id: existingId ?? `card-${Date.now()}`,
-      slug: existingSlug ?? buildCardSlug(p1, p2, day, month, year),
+      id: existingId ?? `card-${chosenSlug}`,
+      slug: chosenSlug,
       partnerOne: p1,
       partnerTwo: p2,
       anniversaryDay: day,
@@ -151,6 +169,7 @@ export function LoveStudio({
       frameStyle,
       cordCharm,
       soundEnabled,
+      bgmTrack,
       decorIntensity,
       showHeartWaves,
       cuteCursor,
@@ -175,7 +194,9 @@ export function LoveStudio({
       const saved = await onSaveCard(draft);
       setLastSavedCard(saved);
       setShareUrl(buildShareCardUrl(saved.slug));
+      setCustomSlugInput(saved.slug);
       setSavedNotice(true);
+      setSuccessModalOpen(true);
       setCopied(false);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -386,6 +407,40 @@ export function LoveStudio({
                   >
                     รหัสปลดล็อคแม่กุญแจหัวใจ: <strong>{getPinCodeFromCard(previewCard)}</strong>
                   </p>
+
+                  {/* Custom Customer Link Name */}
+                  <div className="pt-2 border-t flex flex-col gap-1.5" style={{ borderColor: theme.blush }}>
+                    <label className="text-xs font-semibold text-[#3B1E2B]">
+                      ชื่อลิงก์ของลูกค้า (เช่น fah-beer, mind-ton)
+                    </label>
+                    <input
+                      type="text"
+                      value={customSlugInput}
+                      onChange={(e) => setCustomSlugInput(e.target.value)}
+                      placeholder="พิมพ์ชื่อลูกค้าภาษาอังกฤษ เช่น fah-beer"
+                      className="h-11 px-4 rounded-2xl bg-[#FFF9FB] font-mono text-sm text-[#3B1E2B] focus:outline-none"
+                      style={{ border: `1.5px solid ${theme.border}` }}
+                    />
+                    <p className="text-[11px] text-[#7C5266] break-all">
+                      ตัวอย่างลิงก์:{' '}
+                      <span className="font-mono font-medium" style={{ color: theme.primary }}>
+                        {buildShareCardUrl(
+                          normalizeCustomSlug(customSlugInput).length >= 3
+                            ? normalizeCustomSlug(customSlugInput)
+                            : buildCardSlug(
+                                partnerOne.trim() || 'love',
+                                partnerTwo.trim() || 'card',
+                                day,
+                                month,
+                                year,
+                              ),
+                        )}
+                      </span>
+                    </p>
+                    <p className="text-[10.5px] text-[#9F6A82]">
+                      ใช้ภาษาอังกฤษ ตัวเลข และขีด (-) เพื่อไม่ให้ลิงก์ยาวเป็นตัวแปลกๆ เวลาส่งในแชท LINE
+                    </p>
+                  </div>
                 </section>
 
                 {/* 7 Mood Themes Grid */}
@@ -572,6 +627,55 @@ export function LoveStudio({
                     </button>
                   </section>
                 </div>
+
+                {/* Background Ambient Music Selector */}
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <div className="flex items-center gap-2">
+                    <Music className="w-4 h-4" style={{ color: theme.primary }} />
+                    <h2 className="text-base font-semibold text-[#3B1E2B]">
+                      เพลงบรรยายพื้นหลัง (เล่นวนเบาๆ สุดโรแมนติก)
+                    </h2>
+                  </div>
+                  <p className="font-body text-xs text-[#7C5266]">
+                    แตะเลือกเพื่อลองฟังเสียงจริงได้ทันที เพลงจะเริ่มเล่นอัตโนมัติเมื่อลูกค้ากดเปิดซองจดหมาย
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {(
+                      [
+                        { id: 'musicbox', emoji: '🎵', label: 'กล่องดนตรีหวานละมุน', desc: 'ใสๆ น่ารัก เหมือนของขวัญวันครบรอบ' },
+                        { id: 'piano', emoji: '🎹', label: 'เปียโนยามเย็นโรแมนติก', desc: 'อบอุ่น ละมุน ซึ้งใจ' },
+                        { id: 'dreamy', emoji: '✨', label: 'ดาวตกฝันดี', desc: 'ฟุ้งๆ พาสเทล ชวนฝัน' },
+                        { id: 'off', emoji: '🔇', label: 'ไม่เปิดเพลงพื้นหลัง', desc: 'ใช้เฉพาะเสียงกระดิ่งกดปุ่ม' },
+                      ] as { id: BgmTrackId; emoji: string; label: string; desc: string }[]
+                    ).map((item) => {
+                      const active = bgmTrack === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setBgmTrackState(item.id);
+                            setBgmTrack(item.id, item.id !== 'off');
+                          }}
+                          className="rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+                          style={{
+                            backgroundColor: active ? theme.soft : '#FFFFFF',
+                            border: active ? `2px solid ${theme.primary}` : `1px solid ${theme.border}`,
+                          }}
+                        >
+                          <span className="text-2xl">{item.emoji}</span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#3B1E2B]">{item.label}</p>
+                            <p className="text-[11px] text-[#7C5266]">{item.desc}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
 
                 {/* Extra Overflowing Cute Controls */}
                 <section
@@ -1111,6 +1215,88 @@ export function LoveStudio({
           setEditingBlock(null);
         }}
       />
+
+      {/* Big Cute Save Success Modal with Copy Link Button */}
+      {successModalOpen && lastSavedCard && shareUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="สร้างการ์ดลูกค้าสำเร็จ"
+          className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-[#3B1E2B]/45 backdrop-blur-sm"
+          onClick={() => setSuccessModalOpen(false)}
+        >
+          <div
+            className="animate-pop-in relative w-full max-w-md rounded-[32px] bg-[#FFFDFE] p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center gap-4"
+            style={{ border: `2px solid ${theme.border}` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSuccessModalOpen(false)}
+              aria-label="ปิด"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full inline-flex items-center justify-center text-[#9F6A82] hover:bg-black/5 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div
+              className="w-14 h-14 rounded-full flex items-center justify-center shadow-sm"
+              style={{ backgroundColor: theme.blush, color: theme.primary }}
+            >
+              <Heart className="w-7 h-7 animate-seal-pulse" fill="currentColor" />
+            </div>
+
+            <div>
+              <h2 className="text-xl font-semibold text-[#3B1E2B]">
+                สร้างการ์ดสำเร็จแล้ว! 💖
+              </h2>
+              <p className="text-sm text-[#7C5266] mt-1">
+                การ์ดของ <strong>{lastSavedCard.partnerOne} &amp; {lastSavedCard.partnerTwo}</strong>{' '}
+                (รหัส: <span className="font-mono font-semibold" style={{ color: theme.primary }}>{getPinCodeFromCard(lastSavedCard)}</span>)
+              </p>
+            </div>
+
+            <div
+              className="w-full rounded-2xl bg-[#FFF9FB] px-3.5 py-3 font-mono text-xs text-[#5E3A4B] break-all select-all"
+              style={{ border: `1.5px dashed ${theme.border}` }}
+            >
+              {shareUrl}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleCopy(shareUrl)}
+              className="w-full h-12 rounded-full text-white text-sm font-semibold shadow-md inline-flex items-center justify-center gap-2 cursor-pointer hover:brightness-105 active:scale-[0.99]"
+              style={{ background: theme.btnGradient }}
+            >
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{copied ? 'คัดลอกลิงก์เรียบร้อยแล้ว!' : 'คัดลอกลิงก์ส่งให้ลูกค้า'}</span>
+            </button>
+
+            <div className="w-full grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleNativeShare(lastSavedCard)}
+                className="h-10 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{ backgroundColor: theme.blush, color: theme.primary }}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>แชร์เลย</span>
+              </button>
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="h-10 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 bg-white"
+                style={{ border: `1.5px solid ${theme.border}`, color: theme.deep }}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>เปิดดูการ์ด</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

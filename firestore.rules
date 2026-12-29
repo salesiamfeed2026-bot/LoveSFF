@@ -67,6 +67,10 @@ service cloud.firestore {
       return val is string && val in ['cozy', 'overflowing'];
     }
 
+    function isValidOptionalBgmTrack(data) {
+      return !('bgmTrack' in data) || (data.bgmTrack is string && data.bgmTrack in ['musicbox', 'piano', 'dreamy', 'off']);
+    }
+
     function isValidBlockType(val) {
       return val is string && val in [
         'photo',
@@ -83,7 +87,7 @@ service cloud.firestore {
 
     // ---- Validation Blueprint: LoveCard ----
     function isValidLoveCard(data, slug) {
-      let allowedKeys = [
+      let requiredKeys = [
         'slug',
         'ownerId',
         'partnerOne',
@@ -109,7 +113,34 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return data.keys().hasAll(allowedKeys) &&
+      let allowedKeys = [
+        'slug',
+        'ownerId',
+        'partnerOne',
+        'partnerTwo',
+        'anniversaryDay',
+        'anniversaryMonth',
+        'anniversaryYear',
+        'themeId',
+        'sealStyle',
+        'bgEffect',
+        'frameStyle',
+        'cordCharm',
+        'soundEnabled',
+        'bgmTrack',
+        'decorIntensity',
+        'showHeartWaves',
+        'cuteCursor',
+        'letterTitle',
+        'letterBody',
+        'letterSignature',
+        'finaleKicker',
+        'finaleVow',
+        'blockCount',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) &&
         data.keys().hasOnly(allowedKeys) &&
         data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 120 && data.slug == slug &&
         data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
@@ -126,6 +157,7 @@ service cloud.firestore {
         isValidFrameStyle(data.frameStyle) &&
         isValidCordCharm(data.cordCharm) &&
         data.soundEnabled is bool &&
+        isValidOptionalBgmTrack(data) &&
         isValidDecorIntensity(data.decorIntensity) &&
         data.showHeartWaves is bool &&
         data.cuteCursor is bool &&
@@ -260,6 +292,7 @@ service cloud.firestore {
           'frameStyle',
           'cordCharm',
           'soundEnabled',
+          'bgmTrack',
           'decorIntensity',
           'showHeartWaves',
           'cuteCursor',

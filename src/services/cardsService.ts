@@ -14,6 +14,7 @@ import {
 import { OperationType, db, handleFirestoreError } from '../lib/firebase';
 import {
   BgEffectStyle,
+  BgmTrackId,
   CordCharmStyle,
   DecorIntensity,
   FrameStyle,
@@ -39,6 +40,7 @@ const ALLOWED_THEMES: ThemeId[] = [
 ];
 const ALLOWED_SEALS: SealStyle[] = ['heart', 'wax_gold', 'bow'];
 const ALLOWED_EFFECTS: BgEffectStyle[] = ['hearts', 'petals', 'stars'];
+const ALLOWED_BGM: BgmTrackId[] = ['musicbox', 'piano', 'dreamy', 'off'];
 const ALLOWED_FRAMES: FrameStyle[] = ['polaroid', 'lace', 'glass', 'minimal'];
 const ALLOWED_CHARMS: CordCharmStyle[] = ['heart', 'bow', 'key'];
 const ALLOWED_INTENSITY: DecorIntensity[] = ['cozy', 'overflowing'];
@@ -160,6 +162,9 @@ function mapCardFromDoc(
       ? (raw.cordCharm as CordCharmStyle)
       : 'heart',
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : true,
+    bgmTrack: ALLOWED_BGM.includes(raw.bgmTrack as BgmTrackId)
+      ? (raw.bgmTrack as BgmTrackId)
+      : 'musicbox',
     decorIntensity: ALLOWED_INTENSITY.includes(raw.decorIntensity as DecorIntensity)
       ? (raw.decorIntensity as DecorIntensity)
       : 'overflowing',
@@ -277,6 +282,9 @@ export async function saveCardToFirestore(
       frameStyle: ALLOWED_FRAMES.includes(card.frameStyle) ? card.frameStyle : 'lace',
       cordCharm: ALLOWED_CHARMS.includes(card.cordCharm) ? card.cordCharm : 'heart',
       soundEnabled: Boolean(card.soundEnabled),
+      bgmTrack: ALLOWED_BGM.includes(card.bgmTrack ?? 'musicbox')
+        ? card.bgmTrack ?? 'musicbox'
+        : 'musicbox',
       decorIntensity: ALLOWED_INTENSITY.includes(card.decorIntensity ?? 'overflowing')
         ? card.decorIntensity ?? 'overflowing'
         : 'overflowing',

@@ -17,6 +17,7 @@ export const PRESET_CARDS: LoveCardProject[] = [
     frameStyle: 'lace',
     cordCharm: 'heart',
     soundEnabled: true,
+    bgmTrack: 'musicbox',
     decorIntensity: 'overflowing',
     showHeartWaves: true,
     cuteCursor: true,
@@ -124,6 +125,7 @@ function normalizeCard(raw: Partial<LoveCardProject> & { memories?: Array<{ id: 
     frameStyle: raw.frameStyle ?? 'lace',
     cordCharm: raw.cordCharm ?? 'heart',
     soundEnabled: raw.soundEnabled ?? true,
+    bgmTrack: raw.bgmTrack ?? 'musicbox',
     decorIntensity: raw.decorIntensity ?? 'overflowing',
     showHeartWaves: raw.showHeartWaves ?? true,
     cuteCursor: raw.cuteCursor ?? true,
@@ -179,6 +181,17 @@ export function saveOwnerPin(pin: string): void {
   }
 }
 
+export function normalizeCustomSlug(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9_-]+/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
 export function buildCardSlug(
   p1: string,
   p2: string,
@@ -186,12 +199,12 @@ export function buildCardSlug(
   month: string,
   year: string,
 ): string {
-  const base = `${p1}-${p2}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const base = normalizeCustomSlug(`${p1}-${p2}`);
+  if (base.length >= 3) {
+    return `${base}-${day}${month}${year.slice(-2)}`;
+  }
   const rand = Math.random().toString(36).slice(2, 6);
-  return `${base || 'love'}-${day}${month}${year.slice(-2)}-${rand}`;
+  return `love-${day}${month}${year.slice(-2)}-${rand}`;
 }
 
 export function buildShareCardUrl(slug: string): string {
