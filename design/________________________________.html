@@ -1,0 +1,373 @@
+<!DOCTYPE html><html lang="th"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หน้าอัลบั้มรูปภาพความทรงจำคู่รัก — Keepsake Love</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="38f1cb998b91b112===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#FF85B3',
+        'light-primary': '#B5015D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D72C76',
+        'light-on-primary-container': '#FFFBFF',
+        'light-secondary': '#A03964',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FE84B2',
+        'light-on-secondary-container': '#781845',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F8',
+        'light-on-background': '#26181B',
+        'light-surface': '#FFF8F8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F2',
+        'light-surface-container': '#FFE8EC',
+        'light-surface-container-high': '#FCE2E7',
+        'light-on-surface': '#26181B',
+        'light-on-surface-variant': '#594047',
+        'light-outline': '#8C7077',
+        'light-outline-variant': '#E0BEC6',
+        'dark-primary': '#FFB1C6',
+        'dark-on-primary': '#650031',
+        'dark-primary-container': '#FD4B92',
+        'dark-on-primary-container': '#380018',
+        'dark-secondary': '#FFB0CA',
+        'dark-on-secondary': '#630335',
+        'dark-secondary-container': '#84224F',
+        'dark-on-secondary-container': '#FF9ABE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1D1013',
+        'dark-on-background': '#F6DCE1',
+        'dark-surface': '#1D1013',
+        'dark-surface-container-lowest': '#170A0E',
+        'dark-surface-container-low': '#26181B',
+        'dark-surface-container': '#2A1C1F',
+        'dark-surface-container-high': '#35262A',
+        'dark-on-surface': '#F6DCE1',
+        'dark-on-surface-variant': '#E0BEC6',
+        'dark-outline': '#A88990',
+        'dark-outline-variant': '#594047',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Kanit"', 'sans-serif'],
+        'headline': ['"Kanit"', 'sans-serif'],
+        'title': ['"Kanit"', 'sans-serif'],
+        'body': ['"Sarabun"', 'sans-serif'],
+        'label': ['"Kanit"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '350ms',
+        'photo-reveal': '550ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'photo-reveal': '120ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'photo-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .photo-frame {
+      aspect-ratio: 4 / 3;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface antialiased">
+  <main class="min-h-screen w-full py-gutter-lg px-page-margin">
+    <div class="max-w-lg mx-auto flex flex-col gap-gutter-lg">
+
+      <!-- Contextual Top Navigation -->
+      <header class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <a href="../love-surprise/LoveSurprise.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-sm">กลับไปหน้าบอกรัก</span>
+          </a>
+
+          <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant">
+            <span class="material-symbols-outlined text-light-primary text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">photo_library</span>
+            <span id="albumCountBadge" class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">6 รูป</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="albumTitle" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface text-balance">
+            อัลบั้มความทรงจำของเรา
+          </h1>
+          <p id="albumSubtitle" class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            น้องมายด์ &amp; พี่ต้น • บันทึกทุกช่วงเวลาน่ารักตั้งแต่ 14 ก.พ. 2024
+          </p>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <nav aria-label="หมวดหมู่รูปภาพ" class="flex flex-wrap items-center gap-gutter-sm">
+          <button type="button" data-filter="all" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">ทั้งหมด</span>
+          </button>
+          <button type="button" data-filter="date" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-sm transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-sm">เดทพิเศษ</span>
+          </button>
+          <button type="button" data-filter="trip" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-sm transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-sm">ทริปเที่ยว</span>
+          </button>
+          <button type="button" data-filter="milestone" class="filter-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-sm transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-sm">วันสำคัญ</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Photo Album Grid -->
+      <section aria-label="รายการรูปภาพความทรงจำ">
+        <div id="albumGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <!-- Photo 1 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-category="date" data-photo-src="../../images/memory_cafe.jpg" data-photo-title="เดทแรกที่คาเฟ่" data-photo-date="14 ก.พ. 2024" data-photo-note="วันแรกที่เราตกลงเป็นแฟนกัน กาแฟแก้วนั้นหวานกว่าทุกวันเลย" class="album-item rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <div class="photo-frame w-full rounded-sm bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBAiM-QkZ_73sJAMH1HFzEPcl_421hacomf31lV3lJo0JCqESkBuhgidZDyuI56ub5RcQlvgKs0nfwlmhDgTXUq-YVF9rds-nELsQ2-vwBKQP-Daf46DnYALd3N41v0FgNPhY_ANn2h2PYSg1GeJEv7DUw9O_d4JDqfBI2RaWQp7XxyvS60qQzs_wK9lYzJZk3KT4nG3zMMzrO-63S26JxxsoF0liiwqLNlAsJHBMdr3d0e4ss" alt="คู่รักชนแก้วกาแฟเย็นในคาเฟ่ยามบ่าย" class="w-full h-full object-cover" data-stitch-original-src="9974a3c5c0c84ac7===../../images/memory_cafe.jpg">
+            </div>
+            <div class="px-gutter-xs pb-gutter-xs flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">เดทแรกที่คาเฟ่</h2>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">14 ก.พ. 2024</p>
+              </div>
+              <button type="button" aria-label="ถูกใจภาพนี้" class="fav-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Photo 2 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-category="trip" data-photo-src="../../images/memory_beach.jpg" data-photo-title="ทริปทะเลแสนหวาน" data-photo-date="19 พ.ค. 2024" data-photo-note="เดินจับมือกันริมหาดตอนพระอาทิตย์ตก ลมทะเลเย็นสบายมาก" class="album-item rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <div class="photo-frame w-full rounded-sm bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDhiFNUa3EmVl3MCiAZI_gcJ-PmiogmGi8W4PjhWmnmQ_pJM9w0vLB5tEC1jkMPmrducr7eg_JDx-R1Vf-jPQThbh9LY0qBj4yCMhOqfXDPxgRUR0_sgMT_taFcn9NapTRDTpcWeXQI7bFMkrrmfkA1nFZTnpx_k-OCRK1mnmUV9cryNwilFgrR7HgVrWYg0-xs67860f98yimnE4xkDgaZM8m3dK8Zj4nk8B5iUuUt6naNzfPR" alt="คู่รักจับมือเดินเล่นริมชายหาดยามพระอาทิตย์ตก" class="w-full h-full object-cover" data-stitch-original-src="9e8eb6a4485392d3===../../images/memory_beach.jpg">
+            </div>
+            <div class="px-gutter-xs pb-gutter-xs flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">ทริปทะเลแสนหวาน</h2>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">19 พ.ค. 2024</p>
+              </div>
+              <button type="button" aria-label="ถูกใจภาพนี้" class="fav-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Photo 3 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-category="milestone" data-photo-src="../../images/memory_picnic.jpg" data-photo-title="ปิกนิกวันเกิดในสวน" data-photo-date="12 ส.ค. 2024" data-photo-note="จัดปิกนิกเล็กๆ ฉลองวันเกิดด้วยกัน หัวเราะทั้งวันเลย" class="album-item rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <div class="photo-frame w-full rounded-sm bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAOQEswPyA4qIHdX5tzwCIXmej8vAewvm3NO6d3fl8R6JsosNSVgTFSbe2DK52MFR5DSCLVMXSBgDaNEf5nm9P-l_L7Za8vyklExm2W3eWeoJFgTcGjDbeGvmqUzr1zLzV4LLg9s0dbA23QA2j0JwRt8wpL1ADmHWAnRE2-SPrSCYCz-GTz0fjRHA3m_h3voIes37eq780kDlzNmfNwvHZV14GoFMeFa-rJSRqOnlzfI6lrMpT2iBDC" alt="คู่รักหัวเราะด้วยกันบนเสื่อปิกนิกในสวน" class="w-full h-full object-cover" data-stitch-original-src="ef683b2b7610191d===../../images/memory_picnic.jpg">
+            </div>
+            <div class="px-gutter-xs pb-gutter-xs flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">ปิกนิกวันเกิดในสวน</h2>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">12 ส.ค. 2024</p>
+              </div>
+              <button type="button" aria-label="ถูกใจภาพนี้" class="fav-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Photo 4 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-category="date" data-photo-src="../../images/memory_movie.jpg" data-photo-title="คืนดูหนังและป๊อปคอร์น" data-photo-date="05 ต.ค. 2024" data-photo-note="วันฝนตกที่อบอุ่นที่สุด นั่งดูหนังเรื่องโปรดด้วยกัน" class="album-item rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <div class="photo-frame w-full rounded-sm bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDeYgEt-T3vmEacKLa2MiP1G9GoFouhVRSNY_uh6aBC_WilU_UTKXQafi3t7dY9KVumxvoWgxggZOawb2JqIt0rX0_ZplFhNiaoLlHDOvuLPaTM2HPprwAdJ0pg3zqz7zI17TGUoDB9W1TWw42-QRXuRLcEjp5jJ21rRE5gXPwehCLBslnh8gp0CyiMOT8K4iQWQQ7-_FEpIWNINu0k_KkxlD4lxEHrCmsOa8YkXK_KTGrrD_xoKA" alt="คู่รักนั่งดูหนังพร้อมป๊อปคอร์นใต้แสงไฟอุ่น" class="w-full h-full object-cover" data-stitch-original-src="b9b45122e36c35de===../../images/memory_movie.jpg">
+            </div>
+            <div class="px-gutter-xs pb-gutter-xs flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">คืนดูหนังและป๊อปคอร์น</h2>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">05 ต.ค. 2024</p>
+              </div>
+              <button type="button" aria-label="ถูกใจภาพนี้" class="fav-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Photo 5 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-category="milestone" data-photo-src="../../images/memory_anniversary_cake.jpg" data-photo-title="เป่าเค้กฉลองครบรอบ" data-photo-date="14 พ.ย. 2024" data-photo-note="เค้กสีชมพูก้อนเล็กๆ แต่อธิษฐานขอให้มีกันทุกปีเลยนะ" class="album-item rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <div class="photo-frame w-full rounded-sm bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAVUJ026hInlYutnblRjuivhQWn0-sUa0RLzKQWIr8wAlKY8vOCZPQIkcihUkM-uyhVVruygfTnEmFY6Gf6PRWhASjFXoXE4_XlrztVLeKeM5gkn5ygYTybpPZdQfctVLosT-sFmeXmRYjwX99XYxxHnpFXotlg07iPpOFNyK9R9nnO7Eb7ef8PtiwFVP2ZkWZaprWp2gPfuCGqzwSssTl-fvbfQJUVAQ-eL_pG3amRCW85mQfy2G-qZvPk06b4f_Wk4w" alt="คู่รักยิ้มหลังเค้กวันครบรอบสีชมพู" class="w-full h-full object-cover" data-stitch-original-src="89c0beab355db05a===../../images/memory_anniversary_cake.jpg">
+            </div>
+            <div class="px-gutter-xs pb-gutter-xs flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">เป่าเค้กฉลองครบรอบ</h2>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">14 พ.ย. 2024</p>
+              </div>
+              <button type="button" aria-label="ถูกใจภาพนี้" class="fav-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Photo 6 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-category="trip" data-photo-src="../../images/memory_night_market.jpg" data-photo-title="ตลาดนัดไฟประดับ" data-photo-date="25 ธ.ค. 2024" data-photo-note="เดินกินของอร่อยใต้ไฟคริสต์มาสด้วยกัน อบอุ่นใจที่สุด" class="album-item rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <div class="photo-frame w-full rounded-sm bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvzUn3JYJnVIz9GXWF3VTYdA6jvRuD-vjul8J_w1QWaePSxSnoqymWfoUE2cgHT65o608JwHtU5mLiiKgPf01rW0D13W2suBbseEVklhaQsDa5uoX1z9xQ1ljN0MN3HdgbKG_lSq11P3-jvhUyfEjzssCWnk5JRy1vxKc2ogfYl3Va732fF6r9Ge_PgJHHKYHSB7hUxSi5znA_xwoidLk5rX5pc1-4PGQr7xnLDraepC_5f02jrQefbOaKPrY" alt="คู่รักยิ้มให้กันใต้แสงไฟประดับยามค่ำคืน" class="w-full h-full object-cover" data-stitch-original-src="f2cc35a9a4e0f8e8===../../images/memory_night_market.jpg">
+            </div>
+            <div class="px-gutter-xs pb-gutter-xs flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">ตลาดนัดไฟประดับ</h2>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">25 ธ.ค. 2024</p>
+              </div>
+              <button type="button" aria-label="ถูกใจภาพนี้" class="fav-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Photo Detail Lightbox Modal -->
+  <div id="albumModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden class="fixed inset-0 z-50 flex items-center justify-center p-page-margin bg-light-on-background bg-opacity-60">
+    <div class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h3 id="modalTitle" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md"></h3>
+        <button id="closeModalBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="ปิดหน้าต่าง" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="photo-frame w-full rounded-sm overflow-hidden bg-light-surface-container">
+        <img id="modalImage" src alt class="w-full h-full object-cover">
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <p id="modalDate" class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md"></p>
+        <p id="modalNote" class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const chips = Array.from(document.querySelectorAll(".filter-chip"));
+      const items = Array.from(document.querySelectorAll(".album-item"));
+      const countBadge = document.getElementById("albumCountBadge");
+
+      const activeClasses = ["bg-light-primary", "text-light-on-primary"];
+      const inactiveClasses = ["bg-light-surface-container-lowest", "text-light-on-surface-variant", "border", "border-light-outline-variant", "hover:bg-light-surface-container-low"];
+
+      chips.forEach((chip) => {
+        chip.addEventListener("click", function () {
+          const filter = chip.dataset.filter;
+          chips.forEach((c) => {
+            c.classList.remove(...activeClasses, ...inactiveClasses);
+            c.classList.add(...(c === chip ? activeClasses : inactiveClasses));
+          });
+
+          let visibleCount = 0;
+          items.forEach((item) => {
+            const match = filter === "all" || item.dataset.category === filter;
+            item.hidden = !match;
+            if (match) visibleCount++;
+          });
+          countBadge.textContent = `${visibleCount} รูป`;
+        });
+      });
+
+      document.querySelectorAll(".fav-btn").forEach((btn) => {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          const icon = btn.querySelector(".material-symbols-outlined");
+          const isFilled = icon.style.fontVariationSettings.includes("1");
+          icon.style.fontVariationSettings = isFilled ? "'FILL' 0" : "'FILL' 1";
+        });
+      });
+
+      const albumModal = document.getElementById("albumModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalImage = document.getElementById("modalImage");
+      const modalDate = document.getElementById("modalDate");
+      const modalNote = document.getElementById("modalNote");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+
+      items.forEach((item) => {
+        item.addEventListener("click", function () {
+          modalTitle.textContent = item.dataset.photoTitle;
+          modalImage.src = item.dataset.photoSrc;
+          modalImage.alt = item.dataset.photoTitle;
+          modalDate.textContent = item.dataset.photoDate;
+          modalNote.textContent = item.dataset.photoNote;
+          albumModal.hidden = false;
+        });
+      });
+
+      closeModalBtn.addEventListener("click", function () {
+        albumModal.hidden = true;
+      });
+
+      albumModal.addEventListener("click", function (e) {
+        if (e.target === albumModal) {
+          albumModal.hidden = true;
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

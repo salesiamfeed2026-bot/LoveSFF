@@ -1,0 +1,6 @@
+{
+  "name": "Keepsake Love",
+  "description": "กล่องความทรงจำวันครบรอบคู่รัก พร้อมหน้าเซอร์ไพรส์บอกรัก อัลบั้มรูปภาพ และระบบแอดมินสร้างลิงก์ส่งให้ลูกค้า",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

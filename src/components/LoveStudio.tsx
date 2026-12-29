@@ -1,0 +1,946 @@
+import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  Eye,
+  Heart,
+  Link2,
+  Palette,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  BG_EFFECT_STYLES,
+  CORD_CHARM_STYLES,
+  FRAME_STYLES,
+  MOOD_THEMES,
+  SEAL_STYLES,
+  getBlockMeta,
+  getMoodTheme,
+} from '../data/loveThemes';
+import {
+  BgEffectStyle,
+  CordCharmStyle,
+  DAYS_LIST,
+  DecorIntensity,
+  FrameStyle,
+  LoveCardProject,
+  SealStyle,
+  THAI_MONTHS_FULL,
+  ThemeId,
+  TimelineBlock,
+  YEARS_LIST,
+  getPinCodeFromCard,
+  getThaiFullDate,
+  getThaiShortDate,
+} from '../types/lovesff';
+import {
+  buildCardSlug,
+  buildShareCardUrl,
+  getOwnerPin,
+  saveOwnerPin,
+} from '../utils/lovesffStorage';
+import { TimelineBlockModal } from './TimelineBlockModal';
+
+type StudioTab = 'couple' | 'style' | 'timeline' | 'letter';
+
+interface LoveStudioProps {
+  cards: LoveCardProject[];
+  activeCard: LoveCardProject;
+  onThemePreviewChange: (themeId: ThemeId) => void;
+  onSaveCard: (card: LoveCardProject) => void;
+  onDeleteCard: (cardId: string) => void;
+  onPreviewCard: (card: LoveCardProject) => void;
+}
+
+export function LoveStudio({
+  cards,
+  activeCard,
+  onThemePreviewChange,
+  onSaveCard,
+  onDeleteCard,
+  onPreviewCard,
+}: LoveStudioProps) {
+  const [tab, setTab] = useState<StudioTab>('couple');
+
+  // Couple & Passcode
+  const [partnerOne, setPartnerOne] = useState(activeCard.partnerOne);
+  const [partnerTwo, setPartnerTwo] = useState(activeCard.partnerTwo);
+  const [day, setDay] = useState(activeCard.anniversaryDay);
+  const [month, setMonth] = useState(activeCard.anniversaryMonth);
+  const [year, setYear] = useState(activeCard.anniversaryYear);
+
+  // Visual Options
+  const [themeId, setThemeId] = useState<ThemeId>(activeCard.themeId);
+  const [sealStyle, setSealStyle] = useState<SealStyle>(activeCard.sealStyle);
+  const [bgEffect, setBgEffect] = useState<BgEffectStyle>(activeCard.bgEffect);
+  const [frameStyle, setFrameStyle] = useState<FrameStyle>(activeCard.frameStyle);
+  const [cordCharm, setCordCharm] = useState<CordCharmStyle>(activeCard.cordCharm);
+  const [soundEnabled, setSoundEnabled] = useState(activeCard.soundEnabled);
+  const [decorIntensity, setDecorIntensity] = useState<DecorIntensity>(
+    activeCard.decorIntensity ?? 'overflowing',
+  );
+  const [showHeartWaves, setShowHeartWaves] = useState<boolean>(
+    activeCard.showHeartWaves ?? true,
+  );
+  const [cuteCursor, setCuteCursor] = useState<boolean>(
+    activeCard.cuteCursor ?? true,
+  );
+  const [ownerPinInput, setOwnerPinInput] = useState(() => getOwnerPin());
+  const [ownerPinSaved, setOwnerPinSaved] = useState(false);
+
+  // Timeline Blocks
+  const [blocks, setBlocks] = useState<TimelineBlock[]>(
+    activeCard.blocks.map((b) => ({ ...b })),
+  );
+  const [blockModalOpen, setBlockModalOpen] = useState(false);
+  const [editingBlock, setEditingBlock] = useState<TimelineBlock | null>(null);
+
+  // Letter & Finale
+  const [letterTitle, setLetterTitle] = useState(activeCard.letterTitle);
+  const [letterBody, setLetterBody] = useState(activeCard.letterBody);
+  const [letterSignature, setLetterSignature] = useState(activeCard.letterSignature);
+  const [finaleKicker, setFinaleKicker] = useState(activeCard.finaleKicker);
+  const [finaleVow, setFinaleVow] = useState(activeCard.finaleVow);
+
+  // Share & Feedback
+  const [shareUrl, setShareUrl] = useState(() => buildShareCardUrl(activeCard.slug));
+  const [copied, setCopied] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const theme = getMoodTheme(themeId);
+
+  const buildDraft = (existingId?: string, existingSlug?: string): LoveCardProject => {
+    const p1 = partnerOne.trim() || 'น้องมายด์';
+    const p2 = partnerTwo.trim() || 'พี่ต้น';
+    return {
+      id: existingId ?? `card-${Date.now()}`,
+      slug: existingSlug ?? buildCardSlug(p1, p2, day, month, year),
+      partnerOne: p1,
+      partnerTwo: p2,
+      anniversaryDay: day,
+      anniversaryMonth: month,
+      anniversaryYear: year,
+      themeId,
+      sealStyle,
+      bgEffect,
+      frameStyle,
+      cordCharm,
+      soundEnabled,
+      decorIntensity,
+      showHeartWaves,
+      cuteCursor,
+      blocks,
+      letterTitle: letterTitle.trim() || `ถึง ${p1} คนเก่งของ${p2}`,
+      letterBody: letterBody.trim(),
+      letterSignature: letterSignature.trim() || `รักเสมอ — ${p2}`,
+      finaleKicker: finaleKicker.trim() || 'With All My Love, Forever',
+      finaleVow: finaleVow.trim() || 'ขอบคุณที่เป็นความรักที่งดงามที่สุดในชีวิต',
+      createdAt: new Date().toISOString(),
+    };
+  };
+
+  const previewCard = buildDraft(activeCard.id, activeCard.slug);
+
+  const handleSave = () => {
+    const newCard = buildDraft();
+    onSaveCard(newCard);
+    setShareUrl(buildShareCardUrl(newCard.slug));
+    setSavedNotice(true);
+    setCopied(false);
+    window.setTimeout(() => setSavedNotice(false), 2600);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = shareUrl;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // Ignore
+      }
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleMoveBlock = (id: string, dir: 'up' | 'down') => {
+    setBlocks((prev) => {
+      const idx = prev.findIndex((b) => b.id === id);
+      const target = dir === 'up' ? idx - 1 : idx + 1;
+      if (idx === -1 || target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      return copy;
+    });
+  };
+
+  const TABS: { id: StudioTab; label: string; emoji: string }[] = [
+    { id: 'couple', label: '1. คู่รัก & ธีม', emoji: '🎨' },
+    { id: 'style', label: '2. ตกแต่งน่ารัก', emoji: '🎀' },
+    { id: 'timeline', label: `3. การ์ด (${blocks.length})`, emoji: '💖' },
+    { id: 'letter', label: '4. จดหมาย & ตอนจบ', emoji: '💌' },
+  ];
+
+  return (
+    <main className="relative z-10 min-h-screen w-full px-4 sm:px-6 pt-22 pb-20">
+      <div className="max-w-6xl mx-auto flex flex-col gap-6">
+        {/* Header */}
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-xs font-semibold border mb-2"
+              style={{ borderColor: theme.border, color: theme.primary }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>LOvESFF Studio · ปรับแต่งได้จัดเต็ม</span>
+            </div>
+            <h1 className="text-3xl font-semibold text-[#3B1E2B]">
+              สร้างการ์ดความรักในแบบของคุณ
+            </h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onPreviewCard(previewCard)}
+            className="h-11 px-6 rounded-full text-white text-sm font-semibold shadow-md inline-flex items-center gap-2 hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
+            style={{ background: theme.btnGradient }}
+          >
+            <Eye className="w-4 h-4" />
+            <span>เปิดดูหน้าลูกค้าจริง (ครบ 5 ขั้นตอน)</span>
+          </button>
+        </header>
+
+        {/* Cute Segmented Tabs */}
+        <nav className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white/85 backdrop-blur-sm border border-white shadow-xs">
+          {TABS.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className="flex-1 min-w-[130px] h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                style={{
+                  background: active ? theme.btnGradient : 'transparent',
+                  color: active ? '#FFFFFF' : '#6E4759',
+                }}
+              >
+                <span aria-hidden="true">{item.emoji}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Main Editor */}
+          <div className="lg:col-span-8 flex flex-col gap-5">
+            {/* TAB 1: COUPLE & 7 THEMES */}
+            {tab === 'couple' && (
+              <div className="animate-pop-in flex flex-col gap-5">
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-4"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <h2 className="text-lg font-semibold text-[#3B1E2B]">
+                    ชื่อคู่รัก &amp; รหัสวันครบรอบ
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-[#7C5266]">ชื่อคนที่ 1 (ผู้รับ)</span>
+                      <input
+                        type="text"
+                        value={partnerOne}
+                        onChange={(e) => setPartnerOne(e.target.value)}
+                        className="h-12 px-4 rounded-2xl bg-[#FFF9FB] text-[15px] text-[#3B1E2B] focus:outline-none"
+                        style={{ border: `1.5px solid ${theme.border}` }}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-[#7C5266]">ชื่อคนที่ 2 (ผู้ส่ง)</span>
+                      <input
+                        type="text"
+                        value={partnerTwo}
+                        onChange={(e) => setPartnerTwo(e.target.value)}
+                        className="h-12 px-4 rounded-2xl bg-[#FFF9FB] text-[15px] text-[#3B1E2B] focus:outline-none"
+                        style={{ border: `1.5px solid ${theme.border}` }}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <select
+                      value={day}
+                      onChange={(e) => setDay(e.target.value)}
+                      className="h-12 px-3 rounded-2xl bg-[#FFF9FB] font-mono text-sm"
+                      style={{ border: `1.5px solid ${theme.border}` }}
+                    >
+                      {DAYS_LIST.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={month}
+                      onChange={(e) => setMonth(e.target.value)}
+                      className="h-12 px-3 rounded-2xl bg-[#FFF9FB] text-sm"
+                      style={{ border: `1.5px solid ${theme.border}` }}
+                    >
+                      {THAI_MONTHS_FULL.map((m) => (
+                        <option key={m.value} value={m.value}>{m.full}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                      className="h-12 px-3 rounded-2xl bg-[#FFF9FB] font-mono text-sm"
+                      style={{ border: `1.5px solid ${theme.border}` }}
+                    >
+                      {YEARS_LIST.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <p
+                    className="text-xs font-mono px-4 py-2 rounded-xl tabular-nums"
+                    style={{ backgroundColor: theme.soft, color: theme.primary }}
+                  >
+                    รหัสปลดล็อคแม่กุญแจหัวใจ: <strong>{getPinCodeFromCard(previewCard)}</strong>
+                  </p>
+                </section>
+
+                {/* 7 Mood Themes Grid */}
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-4"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <div className="flex items-center gap-2">
+                    <Palette className="w-5 h-5" style={{ color: theme.primary }} />
+                    <h2 className="text-lg font-semibold text-[#3B1E2B]">
+                      เลือกธีมสี (เปลี่ยนสีครบทั้ง 5 หน้า!)
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {MOOD_THEMES.map((item) => {
+                      const active = item.id === themeId;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setThemeId(item.id);
+                            onThemePreviewChange(item.id);
+                          }}
+                          className="relative rounded-2xl bg-white px-3 py-4 flex flex-col items-center text-center gap-2 transition-all cursor-pointer"
+                          style={{
+                            border: active ? `2px solid ${item.primary}` : '1px solid rgba(0,0,0,0.08)',
+                            boxShadow: active ? `0 8px 20px ${item.swatches[0]}33` : 'none',
+                          }}
+                        >
+                          {active && (
+                            <span
+                              className="absolute -top-2 -right-2 w-6 h-6 rounded-full text-white inline-flex items-center justify-center shadow-sm"
+                              style={{ backgroundColor: item.primary }}
+                            >
+                              <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                            </span>
+                          )}
+                          <div className="flex items-center gap-1" aria-hidden="true">
+                            {item.swatches.map((hex, i) => (
+                              <span
+                                key={i}
+                                className="w-5 h-5 rounded-full"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-xl leading-none">{item.emoji}</span>
+                          <div>
+                            <p
+                              className="text-sm font-semibold leading-tight"
+                              style={{ color: active ? item.primary : '#3B1E2B' }}
+                            >
+                              {item.nameTh}
+                            </p>
+                            <p className="text-[11px] text-[#7C5266] mt-0.5">{item.subtitleTh}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* TAB 2: CUTE CUSTOMIZATION STYLES */}
+            {tab === 'style' && (
+              <div className="animate-pop-in flex flex-col gap-5">
+                {/* Envelope Seal */}
+                <section className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3" style={{ border: `1.5px solid ${theme.border}` }}>
+                  <h2 className="text-base font-semibold text-[#3B1E2B]">สติ๊กเกอร์ปิดซองจดหมาย (หน้า 1)</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {SEAL_STYLES.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSealStyle(opt.id)}
+                        className="rounded-2xl p-4 flex items-center gap-3 text-left transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: sealStyle === opt.id ? theme.soft : '#FFFFFF',
+                          border: sealStyle === opt.id ? `2px solid ${theme.primary}` : `1px solid ${theme.border}`,
+                        }}
+                      >
+                        <span className="text-2xl">{opt.emoji}</span>
+                        <div>
+                          <p className="text-sm font-semibold text-[#3B1E2B]">{opt.labelTh}</p>
+                          <p className="text-xs text-[#7C5266]">{opt.descTh}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Particle Effect */}
+                <section className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3" style={{ border: `1.5px solid ${theme.border}` }}>
+                  <h2 className="text-base font-semibold text-[#3B1E2B]">เอฟเฟคพื้นหลังเคลื่อนไหว</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {BG_EFFECT_STYLES.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setBgEffect(opt.id)}
+                        className="rounded-2xl p-4 flex items-center gap-3 text-left transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: bgEffect === opt.id ? theme.soft : '#FFFFFF',
+                          border: bgEffect === opt.id ? `2px solid ${theme.primary}` : `1px solid ${theme.border}`,
+                        }}
+                      >
+                        <span className="text-2xl">{opt.emoji}</span>
+                        <div>
+                          <p className="text-sm font-semibold text-[#3B1E2B]">{opt.labelTh}</p>
+                          <p className="text-xs text-[#7C5266]">{opt.descTh}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Card Frame Style */}
+                <section className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3" style={{ border: `1.5px solid ${theme.border}` }}>
+                  <h2 className="text-base font-semibold text-[#3B1E2B]">สไตล์กรอบการ์ดความทรงจำ (หน้า 3)</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {FRAME_STYLES.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setFrameStyle(opt.id)}
+                        className="rounded-2xl p-3.5 flex flex-col items-center text-center gap-1.5 transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: frameStyle === opt.id ? theme.soft : '#FFFFFF',
+                          border: frameStyle === opt.id ? `2px solid ${theme.primary}` : `1px solid ${theme.border}`,
+                        }}
+                      >
+                        <span className="text-2xl">{opt.emoji}</span>
+                        <p className="text-xs font-semibold text-[#3B1E2B]">{opt.labelTh}</p>
+                        <p className="text-[11px] text-[#7C5266]">{opt.descTh}</p>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Pull Cord Charm + Sound */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <section className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3" style={{ border: `1.5px solid ${theme.border}` }}>
+                    <h2 className="text-base font-semibold text-[#3B1E2B]">จี้เชือกดึงเปิดจดหมาย</h2>
+                    <div className="flex flex-col gap-2">
+                      {CORD_CHARM_STYLES.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setCordCharm(opt.id)}
+                          className="rounded-xl px-4 py-2.5 flex items-center gap-2.5 text-left cursor-pointer"
+                          style={{
+                            backgroundColor: cordCharm === opt.id ? theme.soft : '#FFFFFF',
+                            border: cordCharm === opt.id ? `2px solid ${theme.primary}` : `1px solid ${theme.border}`,
+                          }}
+                        >
+                          <span className="text-xl">{opt.emoji}</span>
+                          <span className="text-sm font-semibold text-[#3B1E2B]">{opt.labelTh}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col justify-between gap-3" style={{ border: `1.5px solid ${theme.border}` }}>
+                    <div>
+                      <h2 className="text-base font-semibold text-[#3B1E2B]">เสียงกล่องดนตรี (Chimes)</h2>
+                      <p className="font-body text-xs text-[#7C5266] mt-1">
+                        เปิดเสียงกระดิ่งใสๆ ตอนเปิดซองจดหมาย ปลดล็อคแม่กุญแจ ดึงเชือก และโปรยหัวใจ
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSoundEnabled((s) => !s)}
+                      className="h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer transition-all"
+                      style={{
+                        background: soundEnabled ? theme.btnGradient : '#F3F4F6',
+                        color: soundEnabled ? '#FFFFFF' : '#4B5563',
+                      }}
+                    >
+                      {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                      <span>{soundEnabled ? 'เปิดเสียงกระดิ่งน่ารักอยู่' : 'ปิดเสียงอยู่'}</span>
+                    </button>
+                  </section>
+                </div>
+
+                {/* Extra Overflowing Cute Controls */}
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-4"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <h2 className="text-base font-semibold text-[#3B1E2B]">
+                    ความน่ารัก &amp; อนิเมชั่นจัดเต็ม ✨
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setDecorIntensity('overflowing')}
+                      className="rounded-2xl p-4 text-left cursor-pointer transition-all"
+                      style={{
+                        backgroundColor:
+                          decorIntensity === 'overflowing' ? theme.soft : '#FFFFFF',
+                        border:
+                          decorIntensity === 'overflowing'
+                            ? `2px solid ${theme.primary}`
+                            : `1px solid ${theme.border}`,
+                      }}
+                    >
+                      <p className="text-sm font-semibold text-[#3B1E2B]">💖 จัดเต็มล้นจอ (แนะนำ!)</p>
+                      <p className="text-xs text-[#7C5266] mt-0.5">
+                        พวงหัวใจ ลูกโป่ง ปีกน่ารัก วงแหวนคลื่นหัวใจ ประกายหมุนรอบ และคอนเฟตติ
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDecorIntensity('cozy')}
+                      className="rounded-2xl p-4 text-left cursor-pointer transition-all"
+                      style={{
+                        backgroundColor: decorIntensity === 'cozy' ? theme.soft : '#FFFFFF',
+                        border:
+                          decorIntensity === 'cozy'
+                            ? `2px solid ${theme.primary}`
+                            : `1px solid ${theme.border}`,
+                      }}
+                    >
+                      <p className="text-sm font-semibold text-[#3B1E2B]">🌸 น่ารักกำลังดี</p>
+                      <p className="text-xs text-[#7C5266] mt-0.5">
+                        เน้นเอฟเฟคเบาๆ สบายตา เหมาะกับธีมมินิมอลหวานละมุน
+                      </p>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowHeartWaves((v) => !v)}
+                      className="h-12 px-4 rounded-2xl inline-flex items-center justify-between text-sm font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: showHeartWaves ? theme.blush : '#F3F4F6',
+                        color: showHeartWaves ? theme.primary : '#4B5563',
+                        border: `1.5px solid ${showHeartWaves ? theme.primary : '#E5E7EB'}`,
+                      }}
+                    >
+                      <span>🌊 คลื่นหัวใจพื้นหลัง</span>
+                      <span>{showHeartWaves ? 'เปิด' : 'ปิด'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCuteCursor((v) => !v)}
+                      className="h-12 px-4 rounded-2xl inline-flex items-center justify-between text-sm font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: cuteCursor ? theme.blush : '#F3F4F6',
+                        color: cuteCursor ? theme.primary : '#4B5563',
+                        border: `1.5px solid ${cuteCursor ? theme.primary : '#E5E7EB'}`,
+                      }}
+                    >
+                      <span>💗 เมาส์หัวใจตามประกาย</span>
+                      <span>{cuteCursor ? 'เปิด' : 'ปิด'}</span>
+                    </button>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* TAB 3: TIMELINE BLOCKS (9 TYPES) */}
+            {tab === 'timeline' && (
+              <div className="animate-pop-in flex flex-col gap-4">
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-4"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-semibold text-[#3B1E2B]">
+                        การ์ดในหน้าความทรงจำ ({blocks.length} การ์ด)
+                      </h2>
+                      <p className="font-body text-xs text-[#7C5266]">
+                        เลือกใส่ได้ถึง 9 แบบ ทั้งรูปภาพ, ความลับขูดเมฆ, คำถามทายใจ, กองโพลารอยด์, YouTube, เสียงพูด และคูปองความรัก!
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingBlock(null);
+                        setBlockModalOpen(true);
+                      }}
+                      className="h-10 px-5 rounded-full text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                      style={{ background: theme.btnGradient }}
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>เพิ่มการ์ดใหม่</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    {blocks.map((blk, idx) => {
+                      const meta = getBlockMeta(blk.type);
+                      const thumb = blk.src ?? blk.stackPhotos?.[0]?.src;
+                      return (
+                        <div
+                          key={blk.id}
+                          className="rounded-2xl p-3 flex items-center gap-3 bg-[#FFF9FC] border"
+                          style={{ borderColor: theme.border }}
+                        >
+                          <div
+                            className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-lg"
+                            style={{ backgroundColor: theme.blush }}
+                          >
+                            {meta.emoji}
+                          </div>
+                          {thumb && (
+                            <img
+                              src={thumb}
+                              alt={blk.title}
+                              className="hidden sm:block w-11 h-11 rounded-lg object-cover shrink-0"
+                            />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-[#3B1E2B] truncate">
+                              {idx + 1}. {blk.title}
+                            </p>
+                            <p className="text-xs text-[#7C5266] truncate">
+                              {meta.labelTh}
+                              {blk.dateLabel ? ` · ${blk.dateLabel}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => handleMoveBlock(blk.id, 'up')}
+                              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-gray-500 hover:bg-white disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === blocks.length - 1}
+                              onClick={() => handleMoveBlock(blk.id, 'down')}
+                              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-gray-500 hover:bg-white disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowDown className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingBlock(blk);
+                                setBlockModalOpen(true);
+                              }}
+                              className="w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-white cursor-pointer"
+                              style={{ color: theme.primary }}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBlocks((prev) => prev.filter((b) => b.id !== blk.id))}
+                              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* TAB 4: LOVE LETTER & WEDDING FINALE */}
+            {tab === 'letter' && (
+              <div className="animate-pop-in flex flex-col gap-5">
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3.5"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <h2 className="text-lg font-semibold text-[#3B1E2B]">
+                    หน้าข้อความบอกรัก (หน้า 4)
+                  </h2>
+                  <input
+                    type="text"
+                    value={letterTitle}
+                    onChange={(e) => setLetterTitle(e.target.value)}
+                    placeholder="หัวข้อจดหมาย"
+                    className="h-12 px-4 rounded-2xl bg-[#FFF9FB] text-[15px] focus:outline-none"
+                    style={{ border: `1.5px solid ${theme.border}` }}
+                  />
+                  <textarea
+                    rows={5}
+                    value={letterBody}
+                    onChange={(e) => setLetterBody(e.target.value)}
+                    placeholder="ข้อความบอกรักจากใจ..."
+                    className="p-4 rounded-2xl bg-[#FFF9FB] font-body text-[15px] leading-relaxed focus:outline-none"
+                    style={{ border: `1.5px solid ${theme.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={letterSignature}
+                    onChange={(e) => setLetterSignature(e.target.value)}
+                    placeholder="ลงชื่อท้ายจดหมาย"
+                    className="h-12 px-4 rounded-2xl bg-[#FFF9FB] text-sm focus:outline-none"
+                    style={{ border: `1.5px solid ${theme.border}` }}
+                  />
+                </section>
+
+                <section
+                  className="rounded-3xl bg-white/95 p-6 shadow-xs flex flex-col gap-3.5"
+                  style={{ border: `1.5px solid ${theme.border}` }}
+                >
+                  <h2 className="text-lg font-semibold text-[#3B1E2B]">
+                    การ์ดตอนจบสไตล์งานแต่ง (หน้า 5)
+                  </h2>
+                  <input
+                    type="text"
+                    value={finaleKicker}
+                    onChange={(e) => setFinaleKicker(e.target.value)}
+                    placeholder="With All My Love, Forever"
+                    className="h-12 px-4 rounded-2xl bg-[#FFF9FB] text-sm focus:outline-none"
+                    style={{ border: `1.5px solid ${theme.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={finaleVow}
+                    onChange={(e) => setFinaleVow(e.target.value)}
+                    placeholder="คำสัญญาบนการ์ดแต่งงาน"
+                    className="h-12 px-4 rounded-2xl bg-[#FFF9FB] text-sm focus:outline-none"
+                    style={{ border: `1.5px solid ${theme.border}` }}
+                  />
+                </section>
+              </div>
+            )}
+
+            {/* Save Button */}
+            <button
+              type="button"
+              onClick={handleSave}
+              className="w-full h-13 rounded-full text-white text-[15px] font-semibold shadow-lg inline-flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer"
+              style={{ background: theme.btnGradient }}
+            >
+              <Link2 className="w-4 h-4" />
+              <span>
+                {savedNotice ? 'บันทึกสำเร็จแล้ว! 💖' : 'บันทึก & สร้างลิงก์ส่งให้ลูกค้า'}
+              </span>
+            </button>
+          </div>
+
+          {/* Right Live Preview & Saved List */}
+          <aside className="lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-22">
+            {/* Mini Wedding Card Preview */}
+            <div
+              className="rounded-3xl bg-white p-3 shadow-sm"
+              style={{ border: `1.5px solid ${theme.border}` }}
+            >
+              <div
+                className="rounded-2xl px-5 py-8 text-center flex flex-col items-center gap-2"
+                style={{
+                  border: `1px solid ${theme.swatches[0]}88`,
+                  background: `radial-gradient(circle at top, ${theme.blush} 0%, #FFFFFF 70%)`,
+                }}
+              >
+                <Heart className="w-6 h-6 animate-seal-pulse" style={{ color: theme.primary }} fill="currentColor" />
+                <span className="font-serif-display italic text-xs" style={{ color: theme.primary }}>
+                  {finaleKicker || 'With All My Love, Forever'}
+                </span>
+                <p className="font-serif-display text-2xl font-semibold text-[#3B1E2B]">
+                  {previewCard.partnerOne}
+                </p>
+                <span className="font-serif-display italic text-2xl leading-none" style={{ color: theme.swatches[0] }}>
+                  &amp;
+                </span>
+                <p className="font-serif-display text-2xl font-semibold text-[#3B1E2B]">
+                  {previewCard.partnerTwo}
+                </p>
+                <p className="font-mono text-xs tabular-nums pt-1" style={{ color: theme.primary }}>
+                  {getThaiFullDate(previewCard)}
+                </p>
+                <p className="text-[11px] text-[#7C5266] pt-1">
+                  {theme.emoji} {theme.nameTh} · {blocks.length} การ์ด
+                </p>
+              </div>
+            </div>
+
+            {/* Share URL */}
+            <div
+              className="rounded-3xl bg-white/95 p-5 flex flex-col gap-2.5"
+              style={{ border: `1px solid ${theme.border}` }}
+            >
+              <h3 className="text-sm font-semibold text-[#3B1E2B]">
+                ลิงก์ส่งให้ลูกค้า (ล็อกโหมดรับชมเท่านั้น)
+              </h3>
+              <p className="text-[11px] text-[#7C5266]">
+                ลูกค้าที่เปิดลิงก์นี้จะไม่เห็นปุ่มแก้ไขหรือสร้างการ์ดเองเด็ดขาด
+              </p>
+              <div
+                className="flex items-center gap-2 rounded-xl px-3 py-2 bg-[#FFF9FB]"
+                style={{ border: `1px solid ${theme.border}` }}
+              >
+                <span className="font-mono text-xs text-[#7C5266] truncate flex-1">{shareUrl}</span>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="shrink-0 h-8 px-3 rounded-full text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  style={{ background: theme.btnGradient }}
+                >
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Owner PIN setting */}
+            <div
+              className="rounded-3xl bg-white/95 p-5 flex flex-col gap-2.5"
+              style={{ border: `1px solid ${theme.border}` }}
+            >
+              <h3 className="text-sm font-semibold text-[#3B1E2B]">รหัสเจ้าของร้าน (4–6 หลัก)</h3>
+              <p className="text-[11px] text-[#7C5266]">
+                เข้าหน้านี้ได้ด้วยการกดโลโก้ LOvESFF 3 ครั้ง หรือเปิด URL ต่อท้าย <span className="font-mono">?admin=1</span>
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={ownerPinInput}
+                  onChange={(e) => setOwnerPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="flex-1 h-9 px-3 rounded-xl bg-[#FFF9FB] font-mono text-sm tracking-widest outline-none"
+                  style={{ border: `1px solid ${theme.border}`, color: theme.primary }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (ownerPinInput.length >= 4) {
+                      saveOwnerPin(ownerPinInput);
+                      setOwnerPinSaved(true);
+                      window.setTimeout(() => setOwnerPinSaved(false), 1800);
+                    }
+                  }}
+                  className="h-9 px-4 rounded-full text-white text-xs font-semibold cursor-pointer"
+                  style={{ background: theme.btnGradient }}
+                >
+                  {ownerPinSaved ? 'บันทึกแล้ว!' : 'ตั้งรหัส'}
+                </button>
+              </div>
+            </div>
+
+            {/* Saved List */}
+            <div
+              className="rounded-3xl bg-white/95 p-5 flex flex-col gap-2.5"
+              style={{ border: `1px solid ${theme.border}` }}
+            >
+              <h3 className="text-sm font-semibold text-[#3B1E2B]">
+                การ์ดที่บันทึกไว้ ({cards.length})
+              </h3>
+              {cards.map((item) => {
+                const it = getMoodTheme(item.themeId);
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl px-3 py-2.5 flex items-center justify-between gap-2"
+                    style={{ backgroundColor: it.soft, border: `1px solid ${it.border}` }}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#3B1E2B] truncate">
+                        {it.emoji} {item.partnerOne} &amp; {item.partnerTwo}
+                      </p>
+                      <p className="font-mono text-[11px] tabular-nums" style={{ color: it.primary }}>
+                        PIN: {getPinCodeFromCard(item)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {!item.isPreset && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCard(item.id)}
+                          className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-gray-400 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onPreviewCard(item)}
+                        className="h-8 px-3 rounded-full text-xs font-semibold cursor-pointer bg-white"
+                        style={{ color: it.primary }}
+                      >
+                        เปิดดู
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <TimelineBlockModal
+        open={blockModalOpen}
+        theme={theme}
+        editingBlock={editingBlock}
+        defaultDateLabel={getThaiShortDate(previewCard)}
+        onClose={() => {
+          setBlockModalOpen(false);
+          setEditingBlock(null);
+        }}
+        onSave={(saved) => {
+          setBlocks((prev) => {
+            const exists = prev.some((b) => b.id === saved.id);
+            return exists ? prev.map((b) => (b.id === saved.id ? saved : b)) : [...prev, saved];
+          });
+          setBlockModalOpen(false);
+          setEditingBlock(null);
+        }}
+      />
+    </main>
+  );
+}
