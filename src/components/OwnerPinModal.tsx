@@ -40,9 +40,23 @@ export function OwnerPinModal({
         setError('บัญชีนี้ไม่ใช่บัญชีเจ้าของร้านที่ได้รับอนุญาต');
       }
     } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
       const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
-        setError('เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        // User intentionally closed popup
+      } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = window.location.hostname;
+        setError(
+          `โดเมน ${host} ยังไม่ได้รับอนุญาตใน Firebase Auth กรุณาเพิ่มโดเมนนี้ใน Firebase Console → Authentication → Settings → Authorized domains`,
+        );
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        setError('เบราว์เซอร์บล็อกหน้าต่างล็อกอิน กรุณาอนุญาต Pop-up สำหรับเว็บนี้แล้วลองใหม่');
+      } else if (code === 'auth/operation-not-allowed') {
+        setError('ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase Authentication');
+      } else {
+        setError(
+          `เข้าสู่ระบบไม่สำเร็จ (${code || 'error'}) กรุณาลองใหม่อีกครั้ง`,
+        );
       }
     } finally {
       setBusy(false);

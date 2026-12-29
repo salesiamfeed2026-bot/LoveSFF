@@ -208,6 +208,23 @@ function LovesffApp() {
     }, 1100);
   };
 
+  const syncBrowserUrl = (slug: string, guest = false) => {
+    try {
+      const next = new URL(window.location.href);
+      next.searchParams.set('c', slug);
+      next.searchParams.delete('admin');
+      next.searchParams.delete('view');
+      if (guest) {
+        next.searchParams.set('mode', 'guest');
+      } else {
+        next.searchParams.delete('mode');
+      }
+      window.history.replaceState({}, '', `${next.pathname}${next.search}`);
+    } catch {
+      // Ignore history restrictions
+    }
+  };
+
   const handleSaveCard = async (draft: LoveCardProject): Promise<LoveCardProject> => {
     if (!ownerUser) {
       throw new Error('กรุณาเข้าสู่ระบบเจ้าของร้านก่อนบันทึก');
@@ -218,6 +235,7 @@ function LovesffApp() {
       return [saved, ...rest];
     });
     setActiveCardId(saved.id);
+    syncBrowserUrl(saved.slug, false);
     return saved;
   };
 
@@ -242,6 +260,9 @@ function LovesffApp() {
       return [card, ...prev];
     });
     setActiveCardId(card.id);
+    if (!card.isPreset) {
+      syncBrowserUrl(card.slug, false);
+    }
     setMaxUnlockedStageIdx(JOURNEY_STAGES.length - 1);
     goToStage('envelope');
   };
@@ -354,7 +375,14 @@ function LovesffApp() {
           {isOwnerUnlocked && !isStrictGuestMode && (
             <button
               type="button"
-              onClick={() => goToStage(stage === 'studio' ? 'envelope' : 'studio')}
+              onClick={() => {
+                if (stage === 'studio') {
+                  if (!activeCard.isPreset) syncBrowserUrl(activeCard.slug, false);
+                  goToStage('envelope');
+                } else {
+                  goToStage('studio');
+                }
+              }}
               className="hover-jelly h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-white/95 backdrop-blur-md shadow-sm text-xs font-semibold cursor-pointer hover:bg-white transition-colors"
               style={{ border: `1.5px solid ${currentTheme.border}`, color: currentTheme.primary }}
             >

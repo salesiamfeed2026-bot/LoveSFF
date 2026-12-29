@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Check,
   Copy,
+  ExternalLink,
   Eye,
   Heart,
   Link2,
   Palette,
   Pencil,
   Plus,
+  Share2,
   Sparkles,
   Trash2,
   Volume2,
@@ -111,10 +113,24 @@ export function LoveStudio({
   const [finaleKicker, setFinaleKicker] = useState(activeCard.finaleKicker);
   const [finaleVow, setFinaleVow] = useState(activeCard.finaleVow);
 
-  // Share & Feedback
-  const [shareUrl, setShareUrl] = useState(() => buildShareCardUrl(activeCard.slug));
+  // Share & Feedback (NEVER pre-fill the demo preset URL as a customer share link!)
+  const [lastSavedCard, setLastSavedCard] = useState<LoveCardProject | null>(() =>
+    activeCard.isPreset ? null : activeCard,
+  );
+  const [shareUrl, setShareUrl] = useState(() =>
+    activeCard.isPreset ? '' : buildShareCardUrl(activeCard.slug),
+  );
   const [copied, setCopied] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Sync shareUrl when owner's real card loads from Firestore
+  useEffect(() => {
+    if (!activeCard.isPreset) {
+      setLastSavedCard(activeCard);
+      setShareUrl(buildShareCardUrl(activeCard.slug));
+    }
+  }, [activeCard.id, activeCard.slug, activeCard.isPreset]);
 
   const theme = getMoodTheme(themeId);
 
@@ -157,28 +173,30 @@ export function LoveStudio({
     try {
       const draft = buildDraft();
       const saved = await onSaveCard(draft);
+      setLastSavedCard(saved);
       setShareUrl(buildShareCardUrl(saved.slug));
       setSavedNotice(true);
       setCopied(false);
-      window.setTimeout(() => setSavedNotice(false), 3000);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       setSaveError(
         msg.includes('Quota')
           ? 'โควต้าฐานข้อมูลวันนี้เต็มแล้ว กรุณาลองใหม่พรุ่งนี้'
-          : 'บันทึกออนไลน์ไม่สำเร็จ กรุณาตรวจสอบขนาดรูป/เสียงแล้วลองใหม่',
+          : msg.includes('permission') || msg.includes('PERMISSION')
+            ? 'ไม่มีสิทธิ์บันทึก กรุณาล็อกอินบัญชีเจ้าของร้านใหม่อีกครั้ง'
+            : 'บันทึกออนไลน์ไม่สำเร็จ กรุณาตรวจสอบขนาดรูป/เสียงแล้วลองใหม่',
       );
     } finally {
       setSaving(false);
     }
   };
 
-  const handleCopy = async () => {
+  const copyTextSafely = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(text);
     } catch {
       const ta = document.createElement('textarea');
-      ta.value = shareUrl;
+      ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
@@ -190,8 +208,37 @@ export function LoveStudio({
       }
       document.body.removeChild(ta);
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopy = async (customUrl?: string, slug?: string) => {
+    const target = customUrl ?? shareUrl;
+    if (!target) return;
+    await copyTextSafely(target);
+    if (slug) {
+      setCopiedSlug(slug);
+      window.setTimeout(() => setCopiedSlug((prev) => (prev === slug ? null : prev)), 2000);
+    } else {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleNativeShare = async (cardToShare: LoveCardProject) => {
+    const url = buildShareCardUrl(cardToShare.slug);
+    const title = `LOvESFF — ${cardToShare.partnerOne} & ${cardToShare.partnerTwo}`;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title,
+          text: `การ์ดความทรงจำพิเศษสำหรับ ${cardToShare.partnerOne} & ${cardToShare.partnerTwo} 💕`,
+          url,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+    await handleCopy(url, cardToShare.slug);
   };
 
   const handleMoveBlock = (id: string, dir: 'up' | 'down') => {
@@ -774,18 +821,70 @@ export function LoveStudio({
               </div>
             )}
 
+            {/* Inline Save Error (right above button so owner never misses it) */}
+            {saveError && (
+              <p className="text-sm font-medium text-rose-700 bg-rose-50 px-4 py-3 rounded-2xl border border-rose-200">
+                {saveError}
+              </p>
+            )}
+
             {/* Save Button */}
             <button
               type="button"
+              disabled={saving}
               onClick={handleSave}
-              className="w-full h-13 rounded-full text-white text-[15px] font-semibold shadow-lg inline-flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer"
+              className="w-full h-13 rounded-full text-white text-[15px] font-semibold shadow-lg inline-flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-65"
               style={{ background: theme.btnGradient }}
             >
               <Link2 className="w-4 h-4" />
               <span>
-                {savedNotice ? 'บันทึกสำเร็จแล้ว! 💖' : 'บันทึก & สร้างลิงก์ส่งให้ลูกค้า'}
+                {saving
+                  ? 'กำลังบันทึกขึ้นออนไลน์...'
+                  : 'บันทึก & สร้างลิงก์ส่งให้ลูกค้า'}
               </span>
             </button>
+
+            {/* Clear Saved Customer Link Banner */}
+            {savedNotice && lastSavedCard && shareUrl && (
+              <div className="animate-pop-in rounded-3xl bg-emerald-50 border-2 border-emerald-200 p-5 flex flex-col gap-3 shadow-sm">
+                <div className="flex items-center gap-2 text-emerald-800">
+                  <Check className="w-5 h-5 shrink-0" />
+                  <p className="text-sm font-semibold">
+                    บันทึกการ์ดของ {lastSavedCard.partnerOne} &amp; {lastSavedCard.partnerTwo} สำเร็จแล้ว!
+                  </p>
+                </div>
+                <p className="font-mono text-xs text-emerald-900 bg-white rounded-xl px-3 py-2 border border-emerald-200 break-all">
+                  {shareUrl}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(shareUrl)}
+                    className="h-9 px-4 rounded-full bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-emerald-700"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copied ? 'คัดลอกแล้ว!' : 'คัดลอกลิงก์ลูกค้า'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNativeShare(lastSavedCard)}
+                    className="h-9 px-4 rounded-full bg-white text-emerald-700 border border-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-emerald-100"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>แชร์เลย</span>
+                  </button>
+                  <a
+                    href={shareUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="h-9 px-4 rounded-full bg-white text-emerald-700 border border-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-100"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>เปิดดูลิงก์ลูกค้า</span>
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Live Preview & Saved List */}
@@ -832,31 +931,54 @@ export function LoveStudio({
               <h3 className="text-sm font-semibold text-[#3B1E2B]">
                 ลิงก์ส่งให้ลูกค้า (ล็อกโหมดรับชมเท่านั้น)
               </h3>
-              <p className="text-[11px] text-[#7C5266]">
-                ลูกค้าที่เปิดลิงก์นี้จะไม่เห็นปุ่มแก้ไขหรือสร้างการ์ดเองเด็ดขาด
-              </p>
-              <div
-                className="flex items-center gap-2 rounded-xl px-3 py-2 bg-[#FFF9FB]"
-                style={{ border: `1px solid ${theme.border}` }}
-              >
-                <span className="font-mono text-xs text-[#7C5266] truncate flex-1">{shareUrl}</span>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="shrink-0 h-8 px-3 rounded-full text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                  style={{ background: theme.btnGradient }}
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>
-                </button>
-              </div>
+              {lastSavedCard && shareUrl ? (
+                <>
+                  <p className="text-[11px] font-medium" style={{ color: theme.primary }}>
+                    การ์ดล่าสุดของ: {lastSavedCard.partnerOne} &amp; {lastSavedCard.partnerTwo}
+                  </p>
+                  <div
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 bg-[#FFF9FB]"
+                    style={{ border: `1px solid ${theme.border}` }}
+                  >
+                    <span className="font-mono text-xs text-[#7C5266] truncate flex-1">{shareUrl}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(shareUrl)}
+                      className="shrink-0 h-8 px-3 rounded-full text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      style={{ background: theme.btnGradient }}
+                    >
+                      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleNativeShare(lastSavedCard)}
+                      className="flex-1 h-8 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      style={{ backgroundColor: theme.blush, color: theme.primary }}
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>แชร์การ์ดนี้</span>
+                    </button>
+                    <a
+                      href={shareUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 bg-white"
+                      style={{ border: `1px solid ${theme.border}`, color: theme.deep }}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>เปิดดู</span>
+                    </a>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-[#7C5266] bg-[#FFF9FB] border border-dashed rounded-xl px-3 py-3 leading-relaxed" style={{ borderColor: theme.border }}>
+                  ยังไม่ได้บันทึกการ์ดลูกค้าค่ะ กรอกข้อมูลให้ครบแล้วกดปุ่ม <strong>“บันทึก &amp; สร้างลิงก์ส่งให้ลูกค้า”</strong> ด้านล่างก่อน แล้วลิงก์ของลูกค้าจะขึ้นตรงนี้อัตโนมัติ (ไม่ปนกับการ์ดตัวอย่าง)
+                </p>
+              )}
             </div>
-
-            {saveError && (
-              <p className="text-xs font-medium text-rose-600 bg-rose-50 px-3.5 py-2.5 rounded-2xl border border-rose-200">
-                {saveError}
-              </p>
-            )}
 
             {/* Owner Account Badge */}
             <div
@@ -889,39 +1011,80 @@ export function LoveStudio({
               </h3>
               {cards.map((item) => {
                 const it = getMoodTheme(item.themeId);
+                const itemUrl = buildShareCardUrl(item.slug);
+                const isItemCopied = copiedSlug === item.slug;
                 return (
                   <div
                     key={item.id}
-                    className="rounded-xl px-3 py-2.5 flex items-center justify-between gap-2"
+                    className="rounded-xl px-3 py-2.5 flex flex-col gap-2"
                     style={{ backgroundColor: it.soft, border: `1px solid ${it.border}` }}
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#3B1E2B] truncate">
-                        {it.emoji} {item.partnerOne} &amp; {item.partnerTwo}
-                      </p>
-                      <p className="font-mono text-[11px] tabular-nums" style={{ color: it.primary }}>
-                        PIN: {getPinCodeFromCard(item)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {!item.isPreset && (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#3B1E2B] truncate flex items-center gap-1.5">
+                          <span>
+                            {it.emoji} {item.partnerOne} &amp; {item.partnerTwo}
+                          </span>
+                          {item.isPreset && (
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white text-[#9F6A82] shrink-0">
+                              ตัวอย่าง
+                            </span>
+                          )}
+                        </p>
+                        <p className="font-mono text-[11px] tabular-nums" style={{ color: it.primary }}>
+                          PIN: {getPinCodeFromCard(item)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {!item.isPreset && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteCard(item.id)}
+                            aria-label="ลบการ์ด"
+                            className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-gray-400 hover:text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => onDeleteCard(item.id)}
-                          className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-gray-400 hover:text-rose-600 cursor-pointer"
+                          onClick={() => onPreviewCard(item)}
+                          className="h-7 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer bg-white"
+                          style={{ color: it.primary }}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          เปิดดู
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onPreviewCard(item)}
-                        className="h-8 px-3 rounded-full text-xs font-semibold cursor-pointer bg-white"
-                        style={{ color: it.primary }}
-                      >
-                        เปิดดู
-                      </button>
+                      </div>
                     </div>
+
+                    {/* Per-card Copy & Share buttons for real customer cards */}
+                    {!item.isPreset && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(itemUrl, item.slug)}
+                          className="flex-1 h-7 rounded-full text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          style={{ background: it.btnGradient }}
+                        >
+                          {isItemCopied ? (
+                            <Check className="w-3 h-3" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                          <span>{isItemCopied ? 'คัดลอกแล้ว!' : 'คัดลอกลิงก์ลูกค้า'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleNativeShare(item)}
+                          aria-label="แชร์การ์ดลูกค้า"
+                          className="h-7 px-2.5 rounded-full bg-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          style={{ color: it.primary, border: `1px solid ${it.border}` }}
+                        >
+                          <Share2 className="w-3 h-3" />
+                          <span>แชร์</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
