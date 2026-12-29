@@ -213,7 +213,7 @@ export function compressPhotoToDataUrl(file: File): Promise<string> {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxDim = 900;
+        const maxDim = 720;
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
           if (width >= height) {
@@ -233,7 +233,14 @@ export function compressPhotoToDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        let url = canvas.toDataURL('image/jpeg', 0.72);
+        if (url.length > 260000) {
+          url = canvas.toDataURL('image/jpeg', 0.55);
+        }
+        if (url.length > 330000) {
+          url = canvas.toDataURL('image/jpeg', 0.42);
+        }
+        resolve(url);
       };
       img.onerror = () => reject(new Error('Invalid image'));
       img.src = reader.result as string;
@@ -245,8 +252,8 @@ export function compressPhotoToDataUrl(file: File): Promise<string> {
 
 export function readAudioToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    if (file.size > 4 * 1024 * 1024) {
-      reject(new Error('ไฟล์เสียงต้องมีขนาดไม่เกิน 4 MB'));
+    if (file.size > 460 * 1024) {
+      reject(new Error('ไฟล์เสียงต้องมีขนาดไม่เกิน 450 KB เพื่อให้บันทึกออนไลน์ได้'));
       return;
     }
     const reader = new FileReader();

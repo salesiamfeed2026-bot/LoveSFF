@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import { Heart, PencilLine, Play, Volume2, VolumeX } from 'lucide-react';
 import { CuteCursorLayer } from './components/CuteCursorLayer';
 import { EnvelopeStage } from './components/EnvelopeStage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FloatingHearts } from './components/FloatingHearts';
 import { HeartLockStage } from './components/HeartLockStage';
 import { LoveLetterStage } from './components/LoveLetterStage';
@@ -10,8 +12,16 @@ import { MemoriesTimelineStage } from './components/MemoriesTimelineStage';
 import { OwnerPinModal } from './components/OwnerPinModal';
 import { WeddingFinaleStage } from './components/WeddingFinaleStage';
 import { getMoodTheme } from './data/loveThemes';
+import { auth, testConnection } from './lib/firebase';
+import {
+  deleteCardFromFirestore,
+  fetchAllOwnerCards,
+  fetchCardBySlug,
+  isOwnerAccount,
+  saveCardToFirestore,
+} from './services/cardsService';
 import { LoveCardProject, Stage, ThemeId } from './types/lovesff';
-import { loadLoveCards, saveLoveCards } from './utils/lovesffStorage';
+import { PRESET_CARDS } from './utils/lovesffStorage';
 
 const JOURNEY_STAGES: { id: Stage; label: string }[] = [
   { id: 'envelope', label: 'ซองจดหมาย' },
@@ -21,30 +31,22 @@ const JOURNEY_STAGES: { id: Stage; label: string }[] = [
   { id: 'finale', label: 'การ์ดตอนจบ' },
 ];
 
-export default function App() {
-  const [cards, setCards] = useState<LoveCardProject[]>(() => loadLoveCards());
-
-  const urlParams = useMemo(
-    () => new URLSearchParams(window.location.search),
-    [],
-  );
+function LovesffApp() {
+  const urlParams = useMemo(() => new URLSearchParams(window.location.search), []);
+  const slugParam = urlParams.get('c');
   const isStrictGuestMode = urlParams.get('mode') === 'guest';
   const requestedAdmin =
     !isStrictGuestMode &&
     (urlParams.get('admin') === '1' || urlParams.get('view') === 'studio');
 
-  const [activeCardId, setActiveCardId] = useState<string>(() => {
-    const slug = urlParams.get('c');
-    const loaded = loadLoveCards();
-    if (slug) {
-      const found = loaded.find((c) => c.slug === slug);
-      if (found) return found.id;
-    }
-    return loaded[0].id;
-  });
+  const [cards, setCards] = useState<LoveCardProject[]>(PRESET_CARDS);
+  const [activeCardId, setActiveCardId] = useState<string>(PRESET_CARDS[0].id);
+  const [loadingSharedCard, setLoadingSharedCard] = useState<boolean>(Boolean(slugParam));
+  const [sharedCardNotFound, setSharedCardNotFound] = useState(false);
 
-  const [isOwnerUnlocked, setIsOwnerUnlocked] = useState(false);
-  const [ownerModalOpen, setOwnerModalOpen] = useState(requestedAdmin);
+  const [ownerUser, setOwnerUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [ownerModalOpen, setOwnerModalOpen] = useState(false);
 
   const [stage, setStage] = useState<Stage>('envelope');
   const [maxUnlockedStageIdx, setMaxUnlockedStageIdx] = useState(0);
@@ -57,6 +59,98 @@ export default function App() {
     count: 0,
     timer: null,
   });
+
+  const isOwnerUnlocked = Boolean(ownerUser && isOwnerAccount(ownerUser));
+
+  // Startup Firestore connectivity check
+  useEffect(() => {
+    void testConnection();
+  }, []);
+
+  // Firebase Auth Readiness Gate
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user && isOwnerAccount(user)) {
+        setOwnerUser(user);
+      } else {
+        setOwnerUser(null);
+      }
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  // Open owner login modal if ?admin=1 was requested and owner isn't signed in yet
+  useEffect(() => {
+    if (!authReady) return;
+    if (requestedAdmin) {
+      if (isOwnerUnlocked) {
+        setStage('studio');
+      } else {
+        setOwnerModalOpen(true);
+      }
+    }
+  }, [authReady, requestedAdmin, isOwnerUnlocked]);
+
+  // Fetch exact shared card by slug from Firestore for customer share links
+  useEffect(() => {
+    if (!slugParam) {
+      setLoadingSharedCard(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingSharedCard(true);
+    setSharedCardNotFound(false);
+
+    fetchCardBySlug(slugParam)
+      .then((found) => {
+        if (cancelled) return;
+        if (found) {
+          setCards((prev) => {
+            const without = prev.filter((c) => c.slug !== found.slug);
+            return [found, ...without];
+          });
+          setActiveCardId(found.id);
+        } else {
+          const presetMatch = PRESET_CARDS.find((c) => c.slug === slugParam);
+          if (presetMatch) {
+            setActiveCardId(presetMatch.id);
+          } else {
+            setSharedCardNotFound(true);
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSharedCardNotFound(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSharedCard(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slugParam]);
+
+  // Load all owner-created cards from Firestore when authenticated owner enters app
+  useEffect(() => {
+    if (!authReady || !ownerUser) return;
+    let cancelled = false;
+    fetchAllOwnerCards(ownerUser.uid)
+      .then((cloudCards) => {
+        if (cancelled) return;
+        setCards([...cloudCards, ...PRESET_CARDS]);
+        if (!slugParam && cloudCards[0]) {
+          setActiveCardId(cloudCards[0].id);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load owner cards:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, ownerUser, slugParam]);
 
   const activeCard = useMemo(
     () => cards.find((c) => c.id === activeCardId) ?? cards[0],
@@ -80,10 +174,6 @@ export default function App() {
     }),
     [activeCard, mutedOverride],
   );
-
-  useEffect(() => {
-    saveLoveCards(cards);
-  }, [cards]);
 
   const goToStage = (next: Stage) => {
     setStage(next);
@@ -118,12 +208,23 @@ export default function App() {
     }, 1100);
   };
 
-  const handleSaveCard = (newCard: LoveCardProject) => {
-    setCards((prev) => [newCard, ...prev]);
-    setActiveCardId(newCard.id);
+  const handleSaveCard = async (draft: LoveCardProject): Promise<LoveCardProject> => {
+    if (!ownerUser) {
+      throw new Error('กรุณาเข้าสู่ระบบเจ้าของร้านก่อนบันทึก');
+    }
+    const saved = await saveCardToFirestore(draft, ownerUser.uid);
+    setCards((prev) => {
+      const rest = prev.filter((c) => c.slug !== saved.slug);
+      return [saved, ...rest];
+    });
+    setActiveCardId(saved.id);
+    return saved;
   };
 
-  const handleDeleteCard = (cardId: string) => {
+  const handleDeleteCard = async (cardId: string): Promise<void> => {
+    const target = cards.find((c) => c.id === cardId);
+    if (!target || target.isPreset) return;
+    await deleteCardFromFirestore(target.slug);
     setCards((prev) => {
       const next = prev.filter((c) => c.id !== cardId);
       if (activeCardId === cardId && next[0]) {
@@ -145,7 +246,53 @@ export default function App() {
     goToStage('envelope');
   };
 
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setOwnerUser(null);
+    setCards(PRESET_CARDS);
+    setActiveCardId(PRESET_CARDS[0].id);
+    goToStage('envelope');
+  };
+
   const activeJourneyIdx = JOURNEY_STAGES.findIndex((s) => s.id === stage);
+
+  if (loadingSharedCard) {
+    return (
+      <main
+        className="min-h-screen w-full flex flex-col items-center justify-center gap-3 p-6"
+        style={{ background: currentTheme.bgGradient }}
+      >
+        <Heart
+          className="w-12 h-12 animate-seal-pulse"
+          style={{ color: currentTheme.primary }}
+          fill="currentColor"
+        />
+        <p className="text-sm font-medium text-[#7C5266]">
+          กำลังเปิดซองจดหมายความรักของคุณ...
+        </p>
+      </main>
+    );
+  }
+
+  if (sharedCardNotFound) {
+    return (
+      <main
+        className="min-h-screen w-full flex items-center justify-center p-6"
+        style={{ background: currentTheme.bgGradient }}
+      >
+        <div
+          className="max-w-sm w-full rounded-[32px] bg-white/95 p-8 text-center shadow-xl flex flex-col items-center gap-3"
+          style={{ border: `2px solid ${currentTheme.border}` }}
+        >
+          <Heart className="w-10 h-10 text-pink-300" />
+          <h1 className="text-lg font-semibold text-[#3B1E2B]">ไม่พบการ์ดใบนี้</h1>
+          <p className="text-xs text-[#7C5266] leading-relaxed">
+            ลิงก์อาจไม่ถูกต้องหรือถูกย้ายไปแล้ว ลองขอลิงก์ใหม่อีกครั้งนะคะ
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div
@@ -272,21 +419,22 @@ export default function App() {
         <LoveStudio
           cards={cards}
           activeCard={activeCard}
+          ownerEmail={ownerUser?.email ?? null}
           onThemePreviewChange={setStudioPreviewThemeId}
           onSaveCard={handleSaveCard}
           onDeleteCard={handleDeleteCard}
           onPreviewCard={handlePreviewCard}
+          onSignOut={handleSignOut}
         />
       )}
 
-      {/* Owner-Only PIN Modal */}
+      {/* Owner-Only Google Sign-In Modal */}
       <OwnerPinModal
         open={ownerModalOpen}
         theme={currentTheme}
         soundEnabled={effectiveCard.soundEnabled}
         onSuccess={() => {
           setOwnerModalOpen(false);
-          setIsOwnerUnlocked(true);
           goToStage('studio');
         }}
         onClose={() => setOwnerModalOpen(false)}
@@ -331,5 +479,13 @@ export default function App() {
         </nav>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <LovesffApp />
+    </ErrorBoundary>
   );
 }

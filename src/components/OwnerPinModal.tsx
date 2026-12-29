@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Delete, Lock, X } from 'lucide-react';
+import { signInWithPopup, signOut } from 'firebase/auth';
+import { Lock, LogIn, X } from 'lucide-react';
+import { auth, googleProvider } from '../lib/firebase';
+import { isOwnerAccount } from '../services/cardsService';
 import { MoodTheme } from '../types/lovesff';
 import { playErrorBoop, playUnlockChime } from '../utils/chimes';
-import { getOwnerPin } from '../utils/lovesffStorage';
 
 interface OwnerPinModalProps {
   open: boolean;
@@ -19,36 +21,32 @@ export function OwnerPinModal({
   onSuccess,
   onClose,
 }: OwnerPinModalProps) {
-  const [pin, setPin] = useState('');
-  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const expectedPin = getOwnerPin();
-  const targetLen = expectedPin.length;
-
-  const check = (value: string) => {
-    if (value.length < targetLen) return;
-    if (value === expectedPin) {
-      playUnlockChime(soundEnabled);
-      setPin('');
-      setError(false);
-      onSuccess();
-    } else {
-      playErrorBoop(soundEnabled);
-      setError(true);
-      window.setTimeout(() => {
-        setPin('');
-        setError(false);
-      }, 480);
+  const handleGoogleSignIn = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (isOwnerAccount(cred.user)) {
+        playUnlockChime(soundEnabled);
+        onSuccess();
+      } else {
+        await signOut(auth);
+        playErrorBoop(soundEnabled);
+        setError('บัญชีนี้ไม่ใช่บัญชีเจ้าของร้านที่ได้รับอนุญาต');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.includes('popup-closed-by-user')) {
+        setError('เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+      }
+    } finally {
+      setBusy(false);
     }
-  };
-
-  const handleDigit = (d: string) => {
-    if (pin.length >= targetLen) return;
-    const next = pin + d;
-    setPin(next);
-    check(next);
   };
 
   return (
@@ -60,9 +58,7 @@ export function OwnerPinModal({
       onClick={onClose}
     >
       <div
-        className={`animate-pop-in relative w-full max-w-xs rounded-[30px] bg-[#FFFDFE] p-6 shadow-2xl flex flex-col items-center gap-4 ${
-          error ? 'animate-lock-shake' : ''
-        }`}
+        className="animate-pop-in relative w-full max-w-xs rounded-[30px] bg-[#FFFDFE] p-6 shadow-2xl flex flex-col items-center gap-4 text-center"
         style={{ border: `2px solid ${theme.border}` }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -82,69 +78,29 @@ export function OwnerPinModal({
           <Lock className="w-5 h-5" />
         </div>
 
-        <div className="text-center">
+        <div>
           <h2 className="text-lg font-semibold text-[#3B1E2B]">โหมดเจ้าของร้านเท่านั้น</h2>
-          <p className="text-xs text-[#7C5266] mt-0.5">
-            กรอกรหัสผ่าน {targetLen} หลักเพื่อเปิดหน้าสร้างการ์ด
+          <p className="text-xs text-[#7C5266] mt-1 leading-relaxed">
+            เข้าสู่ระบบด้วยบัญชี Google ของเจ้าของร้านเพื่อสร้างและจัดการการ์ดลูกค้าออนไลน์
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 my-1">
-          {Array.from({ length: targetLen }).map((_, idx) => {
-            const filled = idx < pin.length;
-            return (
-              <span
-                key={idx}
-                className="w-4 h-4 rounded-full transition-all duration-150"
-                style={{
-                  backgroundColor: error
-                    ? '#E11D48'
-                    : filled
-                      ? theme.primary
-                      : theme.blush,
-                  border: `1.5px solid ${error ? '#E11D48' : theme.border}`,
-                  transform: filled ? 'scale(1.15)' : 'scale(1)',
-                }}
-              />
-            );
-          })}
-        </div>
-
         {error && (
-          <p className="text-xs font-medium text-rose-600">รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง</p>
+          <p className="text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl w-full">
+            {error}
+          </p>
         )}
 
-        <div className="grid grid-cols-3 gap-2 w-full">
-          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-            <button
-              key={digit}
-              type="button"
-              onClick={() => handleDigit(digit)}
-              className="h-11 rounded-2xl bg-white font-mono text-lg font-semibold shadow-xs hover-jelly active:scale-95 transition-all cursor-pointer"
-              style={{ border: `1.5px solid ${theme.border}`, color: theme.primary }}
-            >
-              {digit}
-            </button>
-          ))}
-          <div aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => handleDigit('0')}
-            className="h-11 rounded-2xl bg-white font-mono text-lg font-semibold shadow-xs hover-jelly active:scale-95 transition-all cursor-pointer"
-            style={{ border: `1.5px solid ${theme.border}`, color: theme.primary }}
-          >
-            0
-          </button>
-          <button
-            type="button"
-            onClick={() => setPin((p) => p.slice(0, -1))}
-            aria-label="ลบตัวเลข"
-            className="h-11 rounded-2xl inline-flex items-center justify-center active:scale-95 cursor-pointer"
-            style={{ backgroundColor: theme.blush, color: theme.deep }}
-          >
-            <Delete className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleGoogleSignIn}
+          className="hover-jelly w-full h-12 px-5 rounded-full text-white text-sm font-semibold shadow-md inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          style={{ background: theme.btnGradient }}
+        >
+          <LogIn className="w-4 h-4" />
+          <span>{busy ? 'กำลังตรวจสอบบัญชี...' : 'เข้าสู่ระบบด้วย Google'}</span>
+        </button>
       </div>
     </div>
   );

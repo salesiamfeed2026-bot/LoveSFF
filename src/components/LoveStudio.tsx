@@ -43,8 +43,6 @@ import {
 import {
   buildCardSlug,
   buildShareCardUrl,
-  getOwnerPin,
-  saveOwnerPin,
 } from '../utils/lovesffStorage';
 import { TimelineBlockModal } from './TimelineBlockModal';
 
@@ -53,19 +51,23 @@ type StudioTab = 'couple' | 'style' | 'timeline' | 'letter';
 interface LoveStudioProps {
   cards: LoveCardProject[];
   activeCard: LoveCardProject;
+  ownerEmail: string | null;
   onThemePreviewChange: (themeId: ThemeId) => void;
-  onSaveCard: (card: LoveCardProject) => void;
-  onDeleteCard: (cardId: string) => void;
+  onSaveCard: (card: LoveCardProject) => Promise<LoveCardProject>;
+  onDeleteCard: (cardId: string) => Promise<void>;
   onPreviewCard: (card: LoveCardProject) => void;
+  onSignOut: () => Promise<void>;
 }
 
 export function LoveStudio({
   cards,
   activeCard,
+  ownerEmail,
   onThemePreviewChange,
   onSaveCard,
   onDeleteCard,
   onPreviewCard,
+  onSignOut,
 }: LoveStudioProps) {
   const [tab, setTab] = useState<StudioTab>('couple');
 
@@ -92,8 +94,8 @@ export function LoveStudio({
   const [cuteCursor, setCuteCursor] = useState<boolean>(
     activeCard.cuteCursor ?? true,
   );
-  const [ownerPinInput, setOwnerPinInput] = useState(() => getOwnerPin());
-  const [ownerPinSaved, setOwnerPinSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Timeline Blocks
   const [blocks, setBlocks] = useState<TimelineBlock[]>(
@@ -148,13 +150,27 @@ export function LoveStudio({
 
   const previewCard = buildDraft(activeCard.id, activeCard.slug);
 
-  const handleSave = () => {
-    const newCard = buildDraft();
-    onSaveCard(newCard);
-    setShareUrl(buildShareCardUrl(newCard.slug));
-    setSavedNotice(true);
-    setCopied(false);
-    window.setTimeout(() => setSavedNotice(false), 2600);
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const draft = buildDraft();
+      const saved = await onSaveCard(draft);
+      setShareUrl(buildShareCardUrl(saved.slug));
+      setSavedNotice(true);
+      setCopied(false);
+      window.setTimeout(() => setSavedNotice(false), 3000);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setSaveError(
+        msg.includes('Quota')
+          ? 'โควต้าฐานข้อมูลวันนี้เต็มแล้ว กรุณาลองใหม่พรุ่งนี้'
+          : 'บันทึกออนไลน์ไม่สำเร็จ กรุณาตรวจสอบขนาดรูป/เสียงแล้วลองใหม่',
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -836,40 +852,31 @@ export function LoveStudio({
               </div>
             </div>
 
-            {/* Owner PIN setting */}
+            {saveError && (
+              <p className="text-xs font-medium text-rose-600 bg-rose-50 px-3.5 py-2.5 rounded-2xl border border-rose-200">
+                {saveError}
+              </p>
+            )}
+
+            {/* Owner Account Badge */}
             <div
               className="rounded-3xl bg-white/95 p-5 flex flex-col gap-2.5"
               style={{ border: `1px solid ${theme.border}` }}
             >
-              <h3 className="text-sm font-semibold text-[#3B1E2B]">รหัสเจ้าของร้าน (4–6 หลัก)</h3>
-              <p className="text-[11px] text-[#7C5266]">
-                เข้าหน้านี้ได้ด้วยการกดโลโก้ LOvESFF 3 ครั้ง หรือเปิด URL ต่อท้าย <span className="font-mono">?admin=1</span>
+              <h3 className="text-sm font-semibold text-[#3B1E2B]">บัญชีเจ้าของร้านที่เชื่อมต่อ</h3>
+              <p className="font-mono text-xs text-[#7C5266] truncate">
+                {ownerEmail || 'เข้าสู่ระบบแล้ว'}
               </p>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={ownerPinInput}
-                  onChange={(e) => setOwnerPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="flex-1 h-9 px-3 rounded-xl bg-[#FFF9FB] font-mono text-sm tracking-widest outline-none"
-                  style={{ border: `1px solid ${theme.border}`, color: theme.primary }}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (ownerPinInput.length >= 4) {
-                      saveOwnerPin(ownerPinInput);
-                      setOwnerPinSaved(true);
-                      window.setTimeout(() => setOwnerPinSaved(false), 1800);
-                    }
-                  }}
-                  className="h-9 px-4 rounded-full text-white text-xs font-semibold cursor-pointer"
-                  style={{ background: theme.btnGradient }}
-                >
-                  {ownerPinSaved ? 'บันทึกแล้ว!' : 'ตั้งรหัส'}
-                </button>
-              </div>
+              <p className="text-[11px] text-[#7C5266]">
+                เปิดหน้านี้ได้ด้วยการกดโลโก้ LOvESFF 3 ครั้ง หรือเปิด URL ต่อท้าย <span className="font-mono">?admin=1</span>
+              </p>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="h-9 px-4 rounded-full bg-rose-50 text-rose-600 text-xs font-semibold cursor-pointer hover:bg-rose-100 transition-colors self-start"
+              >
+                ออกจากระบบเจ้าของร้าน
+              </button>
             </div>
 
             {/* Saved List */}

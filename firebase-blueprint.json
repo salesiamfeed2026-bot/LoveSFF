@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "LoveCard": {
+      "title": "LoveCard",
+      "description": "A romantic keepsake card created by the shop owner and opened by the recipient via its exact slug URL.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID and shareable URL slug."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the shop owner who created this card."
+        },
+        "partnerOne": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display nickname of partner one."
+        },
+        "partnerTwo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display nickname of partner two."
+        },
+        "anniversaryDay": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "anniversaryMonth": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^(0[1-9]|1[0-2])$"
+        },
+        "anniversaryYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["love", "anniversary", "birthday", "apology", "family", "friendship", "missing"]
+        },
+        "sealStyle": {
+          "type": "string",
+          "enum": ["heart", "wax_gold", "bow"]
+        },
+        "bgEffect": {
+          "type": "string",
+          "enum": ["hearts", "petals", "stars"]
+        },
+        "frameStyle": {
+          "type": "string",
+          "enum": ["polaroid", "lace", "glass", "minimal"]
+        },
+        "cordCharm": {
+          "type": "string",
+          "enum": ["heart", "bow", "key"]
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "decorIntensity": {
+          "type": "string",
+          "enum": ["cozy", "overflowing"]
+        },
+        "showHeartWaves": {
+          "type": "boolean"
+        },
+        "cuteCursor": {
+          "type": "boolean"
+        },
+        "letterTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "letterBody": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "letterSignature": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "finaleKicker": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "finaleVow": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "blockCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "ownerId",
+        "partnerOne",
+        "partnerTwo",
+        "anniversaryDay",
+        "anniversaryMonth",
+        "anniversaryYear",
+        "themeId",
+        "sealStyle",
+        "bgEffect",
+        "frameStyle",
+        "cordCharm",
+        "soundEnabled",
+        "decorIntensity",
+        "showHeartWaves",
+        "cuteCursor",
+        "letterTitle",
+        "letterBody",
+        "letterSignature",
+        "finaleKicker",
+        "finaleVow",
+        "blockCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimelineBlock": {
+      "title": "TimelineBlock",
+      "description": "A single interactive memory card inside a LoveCard timeline subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cardSlug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["photo", "note", "secret", "quiz", "polaroid_stack", "youtube", "voice", "milestone", "coupon"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "src": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "secretHint": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "options": {
+          "type": "array"
+        },
+        "correctIndex": {
+          "type": "integer"
+        },
+        "quizSuccess": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "stackPhotos": {
+          "type": "array"
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "audioSrc": {
+          "type": "string",
+          "maxLength": 650000
+        },
+        "audioDurationSec": {
+          "type": "integer"
+        },
+        "milestoneLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "milestoneSub": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "couponTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "couponDesc": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "couponCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "cardSlug", "ownerId", "order", "type", "title", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted admin UID document managed outside client SDKs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/cards/{slug}": {
+      "schema": { "$ref": "#/entities/LoveCard" },
+      "description": "Keepsake cards readable by exact slug ID only; list/create/update/delete restricted strictly to verified owner/admin."
+    },
+    "/cards/{slug}/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/TimelineBlock" },
+      "description": "Timeline blocks belonging to a card, synced via Master Gate check on parent /cards/{slug}."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Optional server-managed admin allowlist."
+    }
+  }
+}

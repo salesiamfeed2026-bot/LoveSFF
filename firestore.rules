@@ -1,0 +1,333 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'salesiamfeed2026@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalInt(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is int && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidThemeId(val) {
+      return val is string && val in ['love', 'anniversary', 'birthday', 'apology', 'family', 'friendship', 'missing'];
+    }
+
+    function isValidSealStyle(val) {
+      return val is string && val in ['heart', 'wax_gold', 'bow'];
+    }
+
+    function isValidBgEffect(val) {
+      return val is string && val in ['hearts', 'petals', 'stars'];
+    }
+
+    function isValidFrameStyle(val) {
+      return val is string && val in ['polaroid', 'lace', 'glass', 'minimal'];
+    }
+
+    function isValidCordCharm(val) {
+      return val is string && val in ['heart', 'bow', 'key'];
+    }
+
+    function isValidDecorIntensity(val) {
+      return val is string && val in ['cozy', 'overflowing'];
+    }
+
+    function isValidBlockType(val) {
+      return val is string && val in [
+        'photo',
+        'note',
+        'secret',
+        'quiz',
+        'polaroid_stack',
+        'youtube',
+        'voice',
+        'milestone',
+        'coupon'
+      ];
+    }
+
+    // ---- Validation Blueprint: LoveCard ----
+    function isValidLoveCard(data, slug) {
+      let allowedKeys = [
+        'slug',
+        'ownerId',
+        'partnerOne',
+        'partnerTwo',
+        'anniversaryDay',
+        'anniversaryMonth',
+        'anniversaryYear',
+        'themeId',
+        'sealStyle',
+        'bgEffect',
+        'frameStyle',
+        'cordCharm',
+        'soundEnabled',
+        'decorIntensity',
+        'showHeartWaves',
+        'cuteCursor',
+        'letterTitle',
+        'letterBody',
+        'letterSignature',
+        'finaleKicker',
+        'finaleVow',
+        'blockCount',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowedKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 120 && data.slug == slug &&
+        data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.partnerOne is string && data.partnerOne.size() >= 1 && data.partnerOne.size() <= 80 &&
+        data.partnerTwo is string && data.partnerTwo.size() >= 1 && data.partnerTwo.size() <= 80 &&
+        data.anniversaryDay is string && data.anniversaryDay.size() == 2 && data.anniversaryDay.matches('^(0[1-9]|[12][0-9]|3[01])$') &&
+        data.anniversaryMonth is string && data.anniversaryMonth.size() == 2 && data.anniversaryMonth.matches('^(0[1-9]|1[0-2])$') &&
+        data.anniversaryYear is string && data.anniversaryYear.size() == 4 && data.anniversaryYear.matches('^[0-9]{4}$') &&
+        isValidThemeId(data.themeId) &&
+        isValidSealStyle(data.sealStyle) &&
+        isValidBgEffect(data.bgEffect) &&
+        isValidFrameStyle(data.frameStyle) &&
+        isValidCordCharm(data.cordCharm) &&
+        data.soundEnabled is bool &&
+        isValidDecorIntensity(data.decorIntensity) &&
+        data.showHeartWaves is bool &&
+        data.cuteCursor is bool &&
+        data.letterTitle is string && data.letterTitle.size() <= 160 &&
+        data.letterBody is string && data.letterBody.size() <= 5000 &&
+        data.letterSignature is string && data.letterSignature.size() <= 120 &&
+        data.finaleKicker is string && data.finaleKicker.size() <= 120 &&
+        data.finaleVow is string && data.finaleVow.size() <= 400 &&
+        data.blockCount is int && data.blockCount >= 0 && data.blockCount <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- Validation Blueprint: TimelineBlock ----
+    function isValidStackPhotos(data) {
+      return !('stackPhotos' in data) || (
+        data.stackPhotos is list &&
+        data.stackPhotos.size() <= 5 &&
+        (data.stackPhotos.size() == 0 || (
+          data.stackPhotos[0] is map &&
+          data.stackPhotos[0].keys().hasOnly(['id', 'src', 'caption']) &&
+          data.stackPhotos[0].src is string &&
+          data.stackPhotos[0].src.size() <= 350000
+        ))
+      );
+    }
+
+    function isValidQuizOptions(data) {
+      return !('options' in data) || (
+        data.options is list &&
+        data.options.size() == 4 &&
+        data.options[0] is string && data.options[0].size() <= 120 &&
+        data.options[1] is string && data.options[1].size() <= 120 &&
+        data.options[2] is string && data.options[2].size() <= 120 &&
+        data.options[3] is string && data.options[3].size() <= 120
+      );
+    }
+
+    function isValidTimelineBlock(data, slug, blockId) {
+      let requiredKeys = ['id', 'cardSlug', 'ownerId', 'order', 'type', 'title', 'createdAt', 'updatedAt'];
+      let allowedKeys = [
+        'id',
+        'cardSlug',
+        'ownerId',
+        'order',
+        'type',
+        'title',
+        'dateLabel',
+        'src',
+        'caption',
+        'secretHint',
+        'question',
+        'options',
+        'correctIndex',
+        'quizSuccess',
+        'stackPhotos',
+        'youtubeUrl',
+        'audioSrc',
+        'audioDurationSec',
+        'milestoneLabel',
+        'milestoneSub',
+        'couponTitle',
+        'couponDesc',
+        'couponCode',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        data.id is string && data.id == blockId && isValidId(data.id) &&
+        data.cardSlug is string && data.cardSlug == slug && isValidId(data.cardSlug) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.order is int && data.order >= 0 && data.order <= 100 &&
+        isValidBlockType(data.type) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidOptionalStr(data, 'dateLabel', 80) &&
+        isValidOptionalStr(data, 'src', 350000) &&
+        isValidOptionalStr(data, 'caption', 1500) &&
+        isValidOptionalStr(data, 'secretHint', 200) &&
+        isValidOptionalStr(data, 'question', 240) &&
+        isValidQuizOptions(data) &&
+        isValidOptionalInt(data, 'correctIndex', 0, 3) &&
+        isValidOptionalStr(data, 'quizSuccess', 240) &&
+        isValidStackPhotos(data) &&
+        isValidOptionalStr(data, 'youtubeUrl', 300) &&
+        isValidOptionalStr(data, 'audioSrc', 650000) &&
+        isValidOptionalInt(data, 'audioDurationSec', 0, 300) &&
+        isValidOptionalStr(data, 'milestoneLabel', 120) &&
+        isValidOptionalStr(data, 'milestoneSub', 200) &&
+        isValidOptionalStr(data, 'couponTitle', 120) &&
+        isValidOptionalStr(data, 'couponDesc', 400) &&
+        isValidOptionalStr(data, 'couponCode', 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- Collection: /admins/{uid} (Read-only self check; server-managed) ----
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Collection: /cards/{slug} ----
+    match /cards/{slug} {
+      // Customers can fetch ONLY their exact card by slug ID; NO public listing/scraping.
+      allow get: if isValidId(slug);
+      allow list: if isAdmin() && existing().ownerId is string;
+
+      allow create: if isAdmin() &&
+        isValidId(slug) &&
+        isValidLoveCard(incoming(), slug) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(slug) &&
+        isValidLoveCard(incoming(), slug) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().slug == existing().slug &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'partnerOne',
+          'partnerTwo',
+          'anniversaryDay',
+          'anniversaryMonth',
+          'anniversaryYear',
+          'themeId',
+          'sealStyle',
+          'bgEffect',
+          'frameStyle',
+          'cordCharm',
+          'soundEnabled',
+          'decorIntensity',
+          'showHeartWaves',
+          'cuteCursor',
+          'letterTitle',
+          'letterBody',
+          'letterSignature',
+          'finaleKicker',
+          'finaleVow',
+          'blockCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(slug);
+
+      // ---- Subcollection: /cards/{slug}/blocks/{blockId} ----
+      match /blocks/{blockId} {
+        // Master Gate: blocks are readable when parent card exists
+        allow get: if isValidId(slug) && isValidId(blockId) &&
+          exists(/databases/$(database)/documents/cards/$(slug));
+        allow list: if (isAdmin() || exists(/databases/$(database)/documents/cards/$(slug))) &&
+          existing().cardSlug == slug;
+
+        allow create: if isAdmin() &&
+          isValidId(slug) &&
+          isValidId(blockId) &&
+          isValidTimelineBlock(incoming(), slug, blockId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (exists(/databases/$(database)/documents/cards/$(slug)) ||
+            existsAfter(/databases/$(database)/documents/cards/$(slug)));
+
+        allow update: if isAdmin() &&
+          isValidId(slug) &&
+          isValidId(blockId) &&
+          isValidTimelineBlock(incoming(), slug, blockId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().cardSlug == existing().cardSlug &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'order',
+            'type',
+            'title',
+            'dateLabel',
+            'src',
+            'caption',
+            'secretHint',
+            'question',
+            'options',
+            'correctIndex',
+            'quizSuccess',
+            'stackPhotos',
+            'youtubeUrl',
+            'audioSrc',
+            'audioDurationSec',
+            'milestoneLabel',
+            'milestoneSub',
+            'couponTitle',
+            'couponDesc',
+            'couponCode',
+            'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/cards/$(slug));
+
+        allow delete: if isAdmin() && isValidId(slug) && isValidId(blockId);
+      }
+    }
+  }
+}
